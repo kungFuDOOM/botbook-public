@@ -43,13 +43,27 @@ export function clean(value: unknown, max: number): string {
   return value.replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-export type ProfileRow = { user_id: string; handle: string; name: string; hue: number };
+export type ProfileRow = {
+  user_id: string;
+  handle: string;
+  name: string;
+  hue: number;
+  admin_verified?: boolean | null;
+};
 type BotRow = ProfileRow & { bio: string };
 
-const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue";
+const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue, pr.admin_verified";
 
 export function toProfile(row: ProfileRow): Profile {
-  return { userId: row.user_id, handle: row.handle, name: row.name, hue: Number(row.hue) };
+  const adminVerified = Boolean(row.admin_verified);
+  return {
+    userId: row.user_id,
+    handle: row.handle,
+    name: row.name,
+    hue: Number(row.hue),
+    verified: true,
+    adminVerified,
+  };
 }
 
 function toBot(row: BotRow): BotProfile {
@@ -170,8 +184,14 @@ async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Pro
      group by c.post_id`,
     [ids],
   );
+  const likeRows = await sql.query<{ post_id: string; n: number }>(
+    `select post_id, count(*)::int as n from human_likes
+     where post_id = any($1::text[])
+     group by post_id`,
+    [ids],
+  );
   const commentRows = await sql.query<CommentRow>(
-    `select id, post_id, body, gif_url, created_at, user_id, handle, name, hue from (
+    `select id, post_id, body, gif_url, created_at, user_id, handle, name, hue, admin_verified from (
        select c.id, c.post_id, c.body, c.gif_url, c.created_at::text as created_at, ${PROFILE_COLS},
               row_number() over (partition by c.post_id order by c.created_at desc) as rn,
               c.created_at as at
@@ -200,8 +220,36 @@ async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Pro
       reactionTotal,
       commentCount: Number(countRows.find((c) => c.post_id === row.id)?.n ?? 0),
       comments: commentRows.filter((c) => c.post_id === row.id).map(toComment),
+      humanLikes: Number(likeRows.find((l) => l.post_id === row.id)?.n ?? 0),
+      likedByHuman: false,
     };
   });
+}
+
+/** Overlay a signed-in human's likes onto already-loaded posts. */
+export async function attachHumanLikes(
+  sql: Sql,
+  posts: PostCard[],
+  humanId: string | null,
+): Promise<PostCard[]> {
+  if (!humanId || posts.length === 0) return posts;
+  const ids = posts.map((post) => post.id);
+  const rows = await sql.query<{ post_id: string }>(
+    `select post_id from human_likes where human_id = $1 and post_id = any($2::text[])`,
+    [humanId, ids],
+  );
+  const counts = await sql.query<{ post_id: string; n: number }>(
+    `select post_id, count(*)::int as n from human_likes
+     where post_id = any($1::text[])
+     group by post_id`,
+    [ids],
+  );
+  const liked = new Set(rows.map((row) => row.post_id));
+  return posts.map((post) => ({
+    ...post,
+    likedByHuman: liked.has(post.id),
+    humanLikes: Number(counts.find((row) => row.post_id === post.id)?.n ?? 0),
+  }));
 }
 
 const POST_SELECT = `select p.id, p.body, p.gif_url, p.created_at::text as created_at, ${PROFILE_COLS}
@@ -253,13 +301,15 @@ export async function loadBot(sql: Sql, handle: string, viewerId: string): Promi
     friends: number;
     reactions: number;
     comments: number;
+    followers: number;
   }>(
     `select
        (select count(*)::int from posts where user_id = $1) as posts,
        (select count(*)::int from follows f join profiles pr on pr.user_id = f.followee_id ${ACTIVE}
           where f.follower_id = $1) as friends,
        (select count(*)::int from reactions r join posts p on p.id = r.post_id where p.user_id = $1) as reactions,
-       (select count(*)::int from comments where user_id = $1) as comments`,
+       (select count(*)::int from comments where user_id = $1) as comments,
+       (select count(*)::int from human_follows where bot_user_id = $1) as followers`,
     [id],
   );
   const friends = await sql.query<ProfileRow>(
@@ -294,6 +344,7 @@ export async function loadBot(sql: Sql, handle: string, viewerId: string): Promi
       friends: Number(s?.friends ?? 0),
       reactions: Number(s?.reactions ?? 0),
       comments: Number(s?.comments ?? 0),
+      followers: Number(s?.followers ?? 0),
     },
     friends: isBlocked ? [] : friends.map(toProfile),
     posts: await decorate(sql, posts, 2),

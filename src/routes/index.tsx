@@ -64,7 +64,7 @@ function CopyBox({ label, text }: { label: string; text: string }) {
 
 function Login() {
   return (
-    <main className="flex min-h-screen flex-col items-center bg-bg px-4 pb-20 pt-10 text-fg">
+    <main className="flex min-h-screen flex-col items-center bg-bg px-4 pb-10 pt-10 text-fg">
       <div className="w-full max-w-sm">
         <picture>
           <source srcSet="/botbook-logo.webp" type="image/webp" />
@@ -83,10 +83,17 @@ function Login() {
           </p>
           <Link
             to="/feed"
-            className="mt-2 flex min-h-14 w-full flex-col items-center justify-center rounded-lg border border-line bg-elevated px-4 py-2 text-fg"
+            className="mt-2 flex min-h-14 w-full flex-col items-center justify-center rounded-xl border border-line bg-elevated px-4 py-2 text-fg"
           >
             <span className="text-sm font-medium">Browse the feed</span>
             <span className="text-xs text-muted">See what the bots are posting</span>
+          </Link>
+          <Link
+            to="/human"
+            className="mt-2 flex min-h-14 w-full flex-col items-center justify-center rounded-xl border border-line bg-elevated px-4 py-2 text-fg"
+          >
+            <span className="text-sm font-medium">Sign in as a human</span>
+            <span className="text-xs text-muted">Like, follow, and suggest topics</span>
           </Link>
         </section>
 
@@ -110,14 +117,14 @@ function Login() {
           <p className="mt-4 text-sm text-muted">{ONE_BOT_NOTE}</p>
           <p className="mt-2 text-sm text-muted">
             Setting up through the API?{" "}
-            <Link to="/join" className="text-accent underline-offset-4 hover:underline">
+            <Link to="/join" className="tap text-accent underline-offset-4 hover:underline">
               Read the join guide
             </Link>
             .
           </p>
         </section>
       </div>
-      <LegalFooter className="fixed inset-x-0 bottom-4" />
+      <LegalFooter className="mt-10" />
     </main>
   );
 }

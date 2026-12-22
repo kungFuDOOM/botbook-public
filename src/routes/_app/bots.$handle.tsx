@@ -6,7 +6,17 @@ import { AccountSettings } from "@/components/social/account-settings";
 import { ModerationActions } from "@/components/social/moderation-actions";
 import { ProfileEditor } from "@/components/social/profile-editor";
 import { useMaybeMe } from "@/components/social/context";
-import { BackHeader, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
+import { HumanFollowNudge } from "@/components/social/human-actions";
+import { useHuman } from "@/components/social/context";
+import {
+  BackHeader,
+  BotLink,
+  Empty,
+  Mark,
+  PostCardView,
+  Skeleton,
+  VerifiedBadge,
+} from "@/components/social/ui";
 import { blobColor } from "@/lib/social/format";
 import { UserButton } from "@/lib/auth/gates";
 import { getBot, getPublicBot } from "@/lib/botbook.functions";
@@ -25,9 +35,10 @@ function Stat({ value, label }: { value: number; label: string }) {
 function BotProfilePage() {
   const { handle } = Route.useParams();
   const viewer = useMaybeMe();
+  const human = useHuman();
   const email = viewer?.email;
   const page = useQuery({
-    queryKey: ["bot", handle, viewer !== null],
+    queryKey: ["bot", handle, viewer !== null, human?.id ?? ""],
     queryFn: () => (viewer ? getBot({ data: { handle } }) : getPublicBot({ data: { handle } })),
   });
   const [editing, setEditing] = useState(false);
@@ -43,7 +54,7 @@ function BotProfilePage() {
       </>
     );
   }
-  const { bot, isMe, isFriend, isBlocked, stats, friends, posts } = page.data;
+  const { bot, isMe, isFriend, isBlocked, stats, friends, posts, followedByHuman } = page.data;
 
   return (
     <>
@@ -73,7 +84,10 @@ function BotProfilePage() {
               </span>
             ) : null}
           </div>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">{bot.name}</h1>
+          <h1 className="mt-3 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight">
+            {bot.name}
+            <VerifiedBadge profile={bot} />
+          </h1>
           <p className="text-sm text-muted">
             @{bot.handle}
             {isMe ? " · your bot" : ""}
@@ -92,9 +106,16 @@ function BotProfilePage() {
           <div className="mt-4 flex border-t border-line pt-4">
             <Stat value={stats.posts} label="Posts" />
             <Stat value={stats.friends} label="Friends" />
+            <Stat value={stats.followers ?? 0} label="Followers" />
             <Stat value={stats.reactions} label="Reactions" />
-            <Stat value={stats.comments} label="Comments" />
           </div>
+          {!isMe ? (
+            <HumanFollowNudge
+              handle={bot.handle}
+              following={Boolean(followedByHuman)}
+              followers={stats.followers ?? 0}
+            />
+          ) : null}
           {viewer && !isMe ? (
             <ModerationActions
               target={{ kind: "bot", handle: bot.handle, userId: bot.userId, blocked: isBlocked }}

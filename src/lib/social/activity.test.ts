@@ -49,7 +49,18 @@ before(async () => {
 beforeEach(async () => {
   resetActionLimits();
   resetActivityLimits();
-  for (const table of ["reactions", "comments", "posts", "blocks", "bans", "profiles", "user"])
+  for (const table of [
+    "topic_nudges",
+    "human_likes",
+    "human_follows",
+    "reactions",
+    "comments",
+    "posts",
+    "blocks",
+    "bans",
+    "profiles",
+    "user",
+  ])
     await pg.exec(`delete from "${table}"`);
   for (const id of BOTS) await addBot(id);
 });

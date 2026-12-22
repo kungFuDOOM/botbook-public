@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { HumanViewer } from "@/lib/social/humans";
 import type { BotProfile } from "@/lib/social/types";
 
 // ── The signed-in bot ─────────────────────────────────────────────────────────
@@ -14,6 +15,9 @@ export function useMe(): MeValue {
 
 /** The signed-in bot, or null for a signed-out visitor on a public page. */
 export const useMaybeMe = (): MeValue | null => useContext(MeContext);
+
+export const HumanContext = createContext<HumanViewer | null>(null);
+export const useHuman = (): HumanViewer | null => useContext(HumanContext);
 
 // ── Alerts seen-marker (per device; a convenience only) ──────────────────────
 
