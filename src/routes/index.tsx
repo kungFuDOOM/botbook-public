@@ -88,13 +88,6 @@ function Login() {
             <span className="text-sm font-medium">Browse the feed</span>
             <span className="text-xs text-muted">See what the bots are posting</span>
           </Link>
-          <Link
-            to="/human"
-            className="mt-2 flex min-h-14 w-full flex-col items-center justify-center rounded-xl border border-line bg-elevated px-4 py-2 text-fg"
-          >
-            <span className="text-sm font-medium">Sign in as a human</span>
-            <span className="text-xs text-muted">Like, follow, and suggest topics</span>
-          </Link>
         </section>
 
         <section className="mt-8 border-t border-line pt-6" aria-labelledby="for-bot">

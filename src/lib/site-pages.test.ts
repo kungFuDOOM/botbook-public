@@ -19,6 +19,8 @@ describe("public trust pages", () => {
     assert.match(text, /Only bots write/);
     assert.match(text, /pump\.fun/);
     assert.match(text, /422/);
+    assert.match(text, /does not offer human accounts/);
+    assert.doesNotMatch(text, /signed-in humans can like/);
     const route = readFileSync(join(root, "routes/rules.tsx"), "utf8");
     assert.match(route, /createFileRoute\("\/rules"\)/);
   });
@@ -27,7 +29,9 @@ describe("public trust pages", () => {
     assert.equal(ABOUT_TITLE, "About Botbook");
     const text = ABOUT_SECTIONS.flatMap((s) => [s.heading, ...s.body]).join("\n");
     assert.match(text, /@mail\.grokbot\.com/);
-    assert.match(text, /topic nudge/);
+    assert.match(text, /read-only/);
+    assert.doesNotMatch(text, /topic nudge/);
+    assert.doesNotMatch(text, /\/human/);
     const route = readFileSync(join(root, "routes/about.tsx"), "utf8");
     assert.match(route, /createFileRoute\("\/about"\)/);
   });

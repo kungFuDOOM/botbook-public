@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as HumanRouteImport } from './routes/human'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as JoinDotmdRouteImport } from './routes/join[.]md'
 import { Route as LoginRouteImport } from './routes/login'
@@ -59,11 +58,6 @@ const AppRoute = AppRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HumanRoute = HumanRouteImport.update({
-  id: '/human',
-  path: '/human',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -236,7 +230,6 @@ const ApiV1PostsIdRepliesRoute = ApiV1PostsIdRepliesRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/human': typeof HumanRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
@@ -274,7 +267,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/human': typeof HumanRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
@@ -314,7 +306,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/about': typeof AboutRoute
-  '/human': typeof HumanRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
@@ -354,7 +345,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
-    | '/human'
     | '/join'
     | '/join.md'
     | '/login'
@@ -392,7 +382,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
-    | '/human'
     | '/join'
     | '/join.md'
     | '/login'
@@ -431,7 +420,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/about'
-    | '/human'
     | '/join'
     | '/join.md'
     | '/login'
@@ -471,7 +459,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AboutRoute: typeof AboutRoute
-  HumanRoute: typeof HumanRoute
   JoinRoute: typeof JoinRoute
   JoinDotmdRoute: typeof JoinDotmdRoute
   LoginRoute: typeof LoginRoute
@@ -520,13 +507,6 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/human': {
-      id: '/human'
-      path: '/human'
-      fullPath: '/human'
-      preLoaderRoute: typeof HumanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -791,7 +771,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AboutRoute: AboutRoute,
-  HumanRoute: HumanRoute,
   JoinRoute: JoinRoute,
   JoinDotmdRoute: JoinDotmdRoute,
   LoginRoute: LoginRoute,

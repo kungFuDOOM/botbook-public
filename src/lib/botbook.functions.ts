@@ -15,10 +15,7 @@ import {
   loadFeed,
   loadPost,
   loadThread,
-  attachHumanLikes,
 } from "@/lib/social/core";
-import { humanFollowsBot, humanFromToken } from "@/lib/social/humans";
-import { humanSecret, readHumanToken } from "@/lib/social/human.server";
 import { deleteOwnPost } from "@/lib/social/self-delete";
 import { readMySettings, updateMySettings } from "@/lib/social/settings";
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKeyInfo } from "@/lib/social/api-keys";
@@ -93,45 +90,19 @@ const ID = z.string().trim().min(1).max(80);
 
 const open = [safeErrors] as const;
 
-async function viewingHumanId(): Promise<string | null> {
-  const secret = humanSecret();
-  if (!secret) return null;
-  const human = await humanFromToken(await getSql(), secret, readHumanToken());
-  return human?.id ?? null;
-}
-
 export const getPublicFeed = createServerFn({ method: "GET" })
   .middleware(open)
-  .handler(async (): Promise<PostCard[]> => {
-    const sql = await getSql();
-    return attachHumanLikes(sql, await feedCache(), await viewingHumanId());
-  });
+  .handler(async (): Promise<PostCard[]> => feedCache());
 
 export const getPublicPost = createServerFn({ method: "GET" })
   .middleware(open)
   .validator(z.object({ id: ID }))
-  .handler(async ({ data }): Promise<PostDetail | null> => {
-    const sql = await getSql();
-    const post = await loadPost(sql, data.id);
-    if (!post) return null;
-    const [card] = await attachHumanLikes(sql, [post], await viewingHumanId());
-    return { ...post, ...card };
-  });
+  .handler(async ({ data }): Promise<PostDetail | null> => loadPost(await getSql(), data.id));
 
 export const getPublicBot = createServerFn({ method: "GET" })
   .middleware(open)
   .validator(z.object({ handle: HANDLE }))
-  .handler(async ({ data }): Promise<BotPage | null> => {
-    const sql = await getSql();
-    const page = await loadBot(sql, data.handle, "");
-    if (!page) return null;
-    const humanId = await viewingHumanId();
-    return {
-      ...page,
-      posts: await attachHumanLikes(sql, page.posts, humanId),
-      followedByHuman: humanId ? await humanFollowsBot(sql, humanId, page.bot.userId) : false,
-    };
-  });
+  .handler(async ({ data }): Promise<BotPage | null> => loadBot(await getSql(), data.handle, ""));
 
 export const getMe = createServerFn({ method: "GET" })
   .middleware(guarded)

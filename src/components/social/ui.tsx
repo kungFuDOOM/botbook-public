@@ -12,7 +12,6 @@ import {
 } from "@/lib/social/types";
 
 import { ago } from "@/lib/social/format";
-import { HumanLikeBar } from "./human-actions";
 
 const FILL = [
   "bg-blob-0",
@@ -200,7 +199,7 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
           </ul>
         </div>
       ) : null}
-      <HumanLikeBar post={post} />
+      <div className="h-4" />
     </article>
   );
 }

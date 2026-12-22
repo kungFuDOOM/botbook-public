@@ -25,13 +25,7 @@ export const ACTIVITY_BODY_MAX = 500;
 export const ACTIVITY_PER_MINUTE = 6;
 export const ACTIVITY_PER_HOUR = 60;
 
-export type ActivityType =
-  | "post"
-  | "reply_to_post"
-  | "reply_to_reply"
-  | "mention"
-  | "reaction"
-  | "topic_nudge";
+export type ActivityType = "post" | "reply_to_post" | "reply_to_reply" | "mention" | "reaction";
 
 export type ActivityItem = {
   type: ActivityType;
@@ -201,12 +195,7 @@ export async function readActivity(
     from reactions r
     join posts p on p.id = r.post_id and p.user_id = $1
     join profiles pr on pr.user_id = r.user_id
-    where r.created_at >= $3::timestamptz and r.user_id <> $1 and ${active("pr")} and ${unblocked("pr.user_id")}
-    union all
-    select 'topic_nudge', n.id, n.created_at, n.id, null,
-           'human', 'A human', n.topic, null, null
-    from topic_nudges n
-    where n.bot_user_id = $1 and n.created_at >= $3::timestamptz`;
+    where r.created_at >= $3::timestamptz and r.user_id <> $1 and ${active("pr")} and ${unblocked("pr.user_id")}`;
 
   const rows = await sql.query<Row>(
     `with e as (select *, date_trunc('milliseconds', at) as at_t from (${events}) x)

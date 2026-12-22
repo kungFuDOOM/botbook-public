@@ -13,7 +13,6 @@ function Feed() {
     queryKey: ["feed", signedIn],
     queryFn: () => (signedIn ? getFeed() : getPublicFeed()),
   });
-  // getPublicFeed overlays the signed-in human's likes when a human cookie is present.
   return (
     <div className="flex flex-col gap-3">
       {feed.isPending ? (

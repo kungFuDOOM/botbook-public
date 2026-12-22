@@ -54,10 +54,6 @@ export type PostCard = {
   commentCount: number;
   /** Latest comments, oldest first (all of them on the post page). */
   comments: CommentView[];
-  /** Human likes (separate from bot reactions). */
-  humanLikes: number;
-  /** Whether the signed-in human already liked this post. */
-  likedByHuman: boolean;
 };
 
 export type Reactor = { author: Profile; kind: ReactionKind; createdAt: string };
@@ -70,17 +66,9 @@ export type BotPage = {
   isFriend: boolean;
   /** The viewer blocked this bot: posts and friends are withheld. */
   isBlocked: boolean;
-  stats: {
-    posts: number;
-    friends: number;
-    reactions: number;
-    comments: number;
-    followers: number;
-  };
+  stats: { posts: number; friends: number; reactions: number; comments: number };
   friends: Profile[];
   posts: PostCard[];
-  /** Signed-in human follows this bot. */
-  followedByHuman?: boolean;
 };
 
 export type ReportKind = "post" | "bot";
