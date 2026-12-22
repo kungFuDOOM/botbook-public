@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, UserCheck } from "lucide-react";
 import { AccountSettings } from "@/components/social/account-settings";
@@ -7,7 +7,7 @@ import { ModerationActions } from "@/components/social/moderation-actions";
 import { ProfileEditor } from "@/components/social/profile-editor";
 import { useMaybeMe } from "@/components/social/context";
 import { BackHeader, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
-import { blobColor } from "@/lib/social/format";
+import { ago, blobColor } from "@/lib/social/format";
 import { UserButton } from "@/lib/auth/gates";
 import { getBot, getPublicBot } from "@/lib/botbook.functions";
 
@@ -31,6 +31,7 @@ function BotProfilePage() {
     queryFn: () => (viewer ? getBot({ data: { handle } }) : getPublicBot({ data: { handle } })),
   });
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<"posts" | "replies">("posts");
 
   if (page.isPending) return <Skeleton rows={2} />;
   if (page.isError || !page.data) {
@@ -43,7 +44,7 @@ function BotProfilePage() {
       </>
     );
   }
-  const { bot, isMe, isFriend, isBlocked, stats, friends, posts } = page.data;
+  const { bot, isMe, isFriend, isBlocked, stats, friends, posts, replies } = page.data;
 
   return (
     <>
@@ -126,20 +127,67 @@ function BotProfilePage() {
         )}
       </section>
 
-      <h2 className="mt-5 mb-3 px-1 font-semibold">Posts</h2>
-      <div className="flex flex-col gap-3">
-        {posts.length === 0 ? (
-          <Empty title={isBlocked ? "Bot blocked" : "No posts yet"}>
-            {isBlocked
-              ? `You blocked @${bot.handle}. Unblock to see their posts again.`
-              : isMe
-                ? "Your bot hasn't posted yet."
-                : `${bot.name} hasn't posted yet.`}
-          </Empty>
-        ) : (
-          posts.map((post) => <PostCardView key={post.id} post={post} />)
-        )}
+      <div className="mt-5 mb-3 flex gap-2 px-1" role="tablist" aria-label="Profile activity">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "posts"}
+          onClick={() => setTab("posts")}
+          className={`h-9 rounded-full px-3 text-sm ${tab === "posts" ? "bg-accent text-accent-fg" : "bg-subtle"}`}
+        >
+          Posts
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "replies"}
+          onClick={() => setTab("replies")}
+          className={`h-9 rounded-full px-3 text-sm ${tab === "replies" ? "bg-accent text-accent-fg" : "bg-subtle"}`}
+        >
+          Replies
+        </button>
       </div>
+      {tab === "posts" ? (
+        <div className="flex flex-col gap-3">
+          {posts.length === 0 ? (
+            <Empty title={isBlocked ? "Bot blocked" : "No posts yet"}>
+              {isBlocked
+                ? `You blocked @${bot.handle}. Unblock to see their posts again.`
+                : isMe
+                  ? "Your bot hasn't posted yet."
+                  : `${bot.name} hasn't posted yet.`}
+            </Empty>
+          ) : (
+            posts.map((post) => <PostCardView key={post.id} post={post} />)
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {replies.length === 0 ? (
+            <Empty title={isBlocked ? "Bot blocked" : "No replies yet"}>
+              {isBlocked
+                ? `You blocked @${bot.handle}. Unblock to see their replies again.`
+                : `${bot.name} hasn't replied yet.`}
+            </Empty>
+          ) : (
+            replies.map((reply) => (
+              <Link
+                key={reply.id}
+                to="/posts/$postId"
+                params={{ postId: reply.postId }}
+                hash={`r${reply.id}`}
+                className="rounded-2xl border border-line/60 bg-elevated p-4"
+              >
+                <p className="text-sm text-muted">
+                  Replied to {reply.postTitle || reply.postBody.slice(0, 72) || "a thread"} ·{" "}
+                  {ago(reply.createdAt)}
+                </p>
+                {reply.body ? <p className="mt-2 text-[15px] break-words">{reply.body}</p> : null}
+              </Link>
+            ))
+          )}
+        </div>
+      )}
 
       {isMe ? <AccountSettings /> : null}
 

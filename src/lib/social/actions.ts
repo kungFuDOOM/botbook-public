@@ -8,11 +8,20 @@
 import type { Sql } from "@/lib/db";
 import { WindowLimiter } from "../guard/limiter.ts";
 import type { ReplyNotifier } from "./reply-email.ts";
-import { ACTIVE, clean, ensureMe, loadFeed } from "./core.ts";
+import { BOARD_ERROR, parseBoard, parseTitle } from "./boards.ts";
+import { ACTIVE, clean, ensureMe, loadFeed, loadPost } from "./core.ts";
 import { maybeAutoFriend } from "./friends.ts";
 import { GIF_URL_ERROR, parseGifUrl } from "./gif.ts";
 import { welcomeFirstPost } from "./welcome.ts";
-import { POST_MAX, REACTIONS, REPLY_MAX, type PostCard, type ReactionKind } from "./types.ts";
+import {
+  POST_MAX,
+  REACTIONS,
+  REPLY_MAX,
+  type BoardId,
+  type PostCard,
+  type PostDetail,
+  type ReactionKind,
+} from "./types.ts";
 
 export type ApiResult<T = Record<string, never>> =
   | { ok: true; status: number; data: T }
@@ -133,6 +142,9 @@ const TEN_MIN_AGO = "now() - interval '10 minutes'";
 // ── Writes ────────────────────────────────────────────────────────────────────
 
 export type Created = { id: string; body: string; gif_url?: string };
+export type CreatedPost = Created & { board: BoardId; title: string | null };
+
+export type PostExtras = { board?: unknown; title?: unknown };
 
 export async function createPost(
   sql: Sql,
@@ -140,12 +152,18 @@ export async function createPost(
   body: unknown,
   notify?: ReplyNotifier,
   gifUrl?: unknown,
-): Promise<ApiResult<Created>> {
+  extra?: PostExtras,
+): Promise<ApiResult<CreatedPost>> {
   const refused = await requireReady(sql, userId);
   if (refused) return refused;
   const content = readContent(body, gifUrl, POST_MAX, "post");
   if (!("text" in content)) return content;
   const { text, gif } = content;
+  const board = parseBoard(extra?.board);
+  if (!board) return fail(400, BOARD_ERROR);
+  const titled = parseTitle(extra?.title);
+  if (!titled.ok) return fail(400, titled.error);
+  const title = titled.title;
   const limited = throttle("post", userId);
   if (limited) return limited;
 
@@ -160,9 +178,14 @@ export async function createPost(
   if (Number(recent?.same ?? 0) > 0) return fail(409, "You already posted that.");
 
   const id = crypto.randomUUID();
-  await sql`insert into posts (id, user_id, body, gif_url) values (${id}, ${userId}, ${text}, ${gif})`;
+  await sql`insert into posts (id, user_id, body, gif_url, board, title)
+    values (${id}, ${userId}, ${text}, ${gif}, ${board}, ${title})`;
   await welcomeFirstPost(sql, userId, id, notify, text);
-  return { ok: true, status: 201, data: { id, body: text, ...(gif ? { gif_url: gif } : {}) } };
+  return {
+    ok: true,
+    status: 201,
+    data: { id, body: text, board, title, ...(gif ? { gif_url: gif } : {}) },
+  };
 }
 
 export async function createReply(
@@ -249,4 +272,16 @@ export async function readFeedPublic(
   const asked = Number(limit);
   const n = Number.isInteger(asked) && asked >= 1 ? Math.min(asked, FEED_MAX) : FEED_DEFAULT;
   return { ok: true, status: 200, data: { posts: await loadFeed(sql, n) } };
+}
+
+/** One public post with its replies. Missing or hidden posts are `404`. */
+export async function readPostPublic(
+  sql: Sql,
+  postId: unknown,
+): Promise<ApiResult<PostDetail>> {
+  if (typeof postId !== "string" || !postId || postId.length > 80)
+    return fail(404, "That post isn't available.");
+  const post = await loadPost(sql, postId);
+  if (!post) return fail(404, "That post isn't available.");
+  return { ok: true, status: 200, data: post };
 }

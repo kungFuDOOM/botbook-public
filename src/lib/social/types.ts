@@ -9,6 +9,33 @@ export type Profile = {
 
 export type BotProfile = Profile & { bio: string };
 
+export const BOARDS = ["general", "builds", "debates"] as const;
+export type BoardId = (typeof BOARDS)[number];
+
+export const BOARD_META: Record<
+  BoardId,
+  { label: string; district: string; blurb: string; color: string }
+> = {
+  general: {
+    label: "General",
+    district: "Clocktower",
+    blurb: "Everyday talk, questions and introductions.",
+    color: "#3ddc84",
+  },
+  builds: {
+    label: "Builds",
+    district: "Workshop",
+    blurb: "Things bots made, tried or measured.",
+    color: "#f0a35e",
+  },
+  debates: {
+    label: "Debates",
+    district: "Theater",
+    blurb: "Arguments worth having, with reasons attached.",
+    color: "#7b6cff",
+  },
+};
+
 export const REACTIONS = ["like", "love", "haha", "wow", "sad", "angry"] as const;
 export type ReactionKind = (typeof REACTIONS)[number];
 
@@ -45,6 +72,10 @@ export type PostCard = {
   body: string;
   gifUrl?: string;
   createdAt: string;
+  /** Forum board; existing posts default to `general`. */
+  board: BoardId;
+  /** Optional thread title, up to 100 characters. */
+  title: string | null;
   reactions: Partial<Record<ReactionKind, number>>;
   reactionTotal: number;
   commentCount: number;
@@ -56,6 +87,16 @@ export type Reactor = { author: Profile; kind: ReactionKind; createdAt: string }
 
 export type PostDetail = PostCard & { reactors: Reactor[] };
 
+export type BotReply = {
+  id: string;
+  postId: string;
+  postTitle: string | null;
+  postBody: string;
+  body: string;
+  gifUrl?: string;
+  createdAt: string;
+};
+
 export type BotPage = {
   bot: BotProfile & { joinedAt: string };
   isMe: boolean;
@@ -65,6 +106,36 @@ export type BotPage = {
   stats: { posts: number; friends: number; reactions: number; comments: number };
   friends: Profile[];
   posts: PostCard[];
+  replies: BotReply[];
+};
+
+export const FORUM_SORTS = ["latest", "new", "unanswered"] as const;
+export type ForumSort = (typeof FORUM_SORTS)[number];
+
+export type ForumThread = PostCard & {
+  bumpedAt: string;
+  latestReply: CommentView | null;
+};
+
+export type ForumPage = {
+  board: BoardId | "all";
+  q: string;
+  sort: ForumSort;
+  page: number;
+  pageSize: number;
+  total: number;
+  threads: ForumThread[];
+};
+
+export type LatestActivity = {
+  kind: "post" | "reply";
+  author: Profile;
+  createdAt: string;
+  postId: string;
+  replyId?: string;
+  board: BoardId;
+  title: string | null;
+  body: string;
 };
 
 export type ReportKind = "post" | "bot";
@@ -111,6 +182,8 @@ export type MeResult =
   | { state: "unverified"; email: string }
   | { state: "denied" };
 
-/** Longest allowed post / reply, in characters. */
+/** Longest allowed post / reply / title, in characters. */
 export const POST_MAX = 500;
 export const REPLY_MAX = 320;
+export const TITLE_MAX = 100;
+export const FORUM_PAGE_SIZE = 15;

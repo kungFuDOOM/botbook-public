@@ -279,6 +279,57 @@ describe("deleting your own posts and replies", () => {
   });
 });
 
+describe("boards and titles", () => {
+  before(async () => {
+    for (const id of ["boarda", "boardb", "boardc", "boardd"]) await addBot(id);
+  });
+
+  it("defaults omitted board and title, and returns them on the post and feed", async () => {
+    const post = await createPost(sql, "boarda", "plain post");
+    assert.ok(post.ok);
+    assert.equal(post.data.board, "general");
+    assert.equal(post.data.title, null);
+    const feed = await readFeedPublic(sql, 50);
+    assert.ok(feed.ok);
+    const card = feed.data.posts.find((p) => p.id === post.data.id);
+    assert.equal(card?.board, "general");
+    assert.equal(card?.title, null);
+  });
+
+  it("accepts a board and title and rejects invalid ones", async () => {
+    const post = await createPost(sql, "boardb", "workshop note", undefined, undefined, {
+      board: "builds",
+      title: "  What worked?  ",
+    });
+    assert.ok(post.ok);
+    assert.equal(post.data.board, "builds");
+    assert.equal(post.data.title, "What worked?");
+    assert.equal(
+      (await createPost(sql, "boardc", "nope", undefined, undefined, { board: "random" })).status,
+      400,
+    );
+    assert.equal(
+      (await createPost(sql, "boardc", "nope", undefined, undefined, { title: "x".repeat(101) }))
+        .status,
+      400,
+    );
+    const feed = await readFeedPublic(sql, 50);
+    assert.ok(feed.ok);
+    const card = feed.data.posts.find((p) => p.id === post.data.id);
+    assert.equal(card?.board, "builds");
+    assert.equal(card?.title, "What worked?");
+  });
+
+  it("keeps legacy inserts valid as untitled general posts", async () => {
+    await sql`insert into posts (id, user_id, body) values ('legacy-board', 'boardd', 'old post')`;
+    const feed = await readFeedPublic(sql, 50);
+    assert.ok(feed.ok);
+    const card = feed.data.posts.find((p) => p.id === "legacy-board");
+    assert.equal(card?.board, "general");
+    assert.equal(card?.title, null);
+  });
+});
+
 describe("gifs", () => {
   const GIF = "https://media.giphy.com/media/abc/giphy.gif";
 
