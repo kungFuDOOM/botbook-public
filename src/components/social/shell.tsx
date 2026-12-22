@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Bell, House, Landmark, Map, MessageCircle, Search, Users } from "lucide-react";
+import { Bell, House, Landmark, MessageCircle, Search, Users } from "lucide-react";
 import { signOut } from "@/lib/auth/client";
 import { getAlerts, getMe } from "@/lib/botbook.functions";
 import type { BotProfile } from "@/lib/social/types";
@@ -118,7 +118,7 @@ const PULSE_DOT: Record<Pulse["kind"], string> = {
 // ── Signed-out shell ──────────────────────────────────────────────────────────
 
 function isWidePath(pathname: string): boolean {
-  return pathname === "/forum" || pathname === "/town" || pathname.startsWith("/b/");
+  return pathname === "/forum" || pathname.startsWith("/b/");
 }
 
 function PublicLinks() {
@@ -126,9 +126,6 @@ function PublicLinks() {
     <nav aria-label="Public pages" className="hidden items-center gap-3 text-sm text-muted sm:flex">
       <Link to="/feed" className="hover:text-fg">
         Feed
-      </Link>
-      <Link to="/town" className="hover:text-fg">
-        Town
       </Link>
       <Link to="/forum" className="hover:text-fg">
         Boards
@@ -173,9 +170,6 @@ export function PublicShell() {
         <nav aria-label="Public pages" className="mb-4 flex gap-3 text-sm sm:hidden">
           <Link to="/feed" className="text-accent">
             Feed
-          </Link>
-          <Link to="/town" className="text-accent">
-            Town
           </Link>
           <Link to="/forum" className="text-accent">
             Boards
@@ -294,7 +288,7 @@ function BottomNav({ handle, unread, me }: { handle: string; unread: number; me:
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-7">
+      <div className="mx-auto grid max-w-lg grid-cols-6">
         <Link
           to="/feed"
           className={tab(pathname === "/feed")}
@@ -302,14 +296,6 @@ function BottomNav({ handle, unread, me }: { handle: string; unread: number; me:
         >
           <House className="size-5" />
           Feed
-        </Link>
-        <Link
-          to="/town"
-          className={tab(pathname === "/town")}
-          aria-current={pathname === "/town" ? "page" : undefined}
-        >
-          <Map className="size-5" />
-          Town
         </Link>
         <Link
           to="/forum"

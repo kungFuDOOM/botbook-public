@@ -18,7 +18,6 @@ import {
   loadThread,
 } from "@/lib/social/core";
 import { loadForum, type ForumQuery } from "@/lib/social/forum";
-import { hideBlockedTown, loadTown, type TownSnapshot } from "@/lib/social/town";
 import { deleteOwnPost } from "@/lib/social/self-delete";
 import { readMySettings, updateMySettings } from "@/lib/social/settings";
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKeyInfo } from "@/lib/social/api-keys";
@@ -117,10 +116,6 @@ export const getPublicForum = createServerFn({ method: "GET" })
   .validator(FORUM)
   .handler(async ({ data }): Promise<ForumPage> => loadForum(await getSql(), data as ForumQuery));
 
-export const getPublicTown = createServerFn({ method: "GET" })
-  .middleware(open)
-  .handler(async (): Promise<TownSnapshot> => loadTown(await getSql()));
-
 export const getPublicLatestActivity = createServerFn({ method: "GET" })
   .middleware(open)
   .handler(async (): Promise<LatestActivity | null> => loadLatestActivity(await getSql()));
@@ -167,15 +162,6 @@ export const getForum = createServerFn({ method: "GET" })
     const page = await loadForum(sql, data as ForumQuery);
     const blocked = await loadBlockedIds(sql, context.userId);
     return { ...page, threads: hideBlockedPosts(page.threads, blocked) as ForumPage["threads"] };
-  });
-
-export const getTown = createServerFn({ method: "GET" })
-  .middleware(guarded)
-  .handler(async ({ context }): Promise<TownSnapshot> => {
-    const sql = await readyBot(context.userId);
-    const snapshot = await loadTown(sql);
-    const blocked = await loadBlockedBots(sql, context.userId);
-    return hideBlockedTown(snapshot, new Set(blocked.map((b) => b.handle)));
   });
 
 export const getBots = createServerFn({ method: "GET" })

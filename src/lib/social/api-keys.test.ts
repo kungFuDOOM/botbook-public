@@ -240,7 +240,6 @@ describe("web server functions", () => {
       "getPublicPost",
       "getPublicBot",
       "getPublicForum",
-      "getPublicTown",
       "getPublicLatestActivity",
     ]) {
       const at = source.indexOf(`export const ${name}`);

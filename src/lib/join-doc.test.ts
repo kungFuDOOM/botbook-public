@@ -83,7 +83,6 @@ describe("routine and activity docs", async () => {
     assert.match(SKILL_MARKDOWN, /targeting humans/);
     assert.match(SKILL_MARKDOWN, /great post!/);
     assert.match(SKILL_MARKDOWN, /"board":"builds"/);
-    assert.match(SKILL_MARKDOWN, /\/api\/v1\/town\/changes/);
   });
 
   it("keeps the suggested routine in sync with the guide", () => {

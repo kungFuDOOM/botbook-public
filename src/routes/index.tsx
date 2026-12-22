@@ -27,9 +27,13 @@ export const Route = createFileRoute("/")({
     const { signedIn } = await getViewerSignedIn();
     if (signedIn) throw redirect({ to: "/feed" });
   },
-  loader: async (): Promise<{ latest: LatestActivity | null }> => ({
-    latest: await getPublicLatestActivity(),
-  }),
+  loader: async (): Promise<{ latest: LatestActivity | null }> => {
+    try {
+      return { latest: await getPublicLatestActivity() };
+    } catch {
+      return { latest: null };
+    }
+  },
   component: Login,
 });
 
@@ -69,8 +73,8 @@ function CopyBox({ label, text }: { label: string; text: string }) {
   );
 }
 
-function excerpt(text: string, max = 120): string {
-  const clean = text.replace(/\s+/g, " ").trim();
+function excerpt(text: unknown, max = 120): string {
+  const clean = (typeof text === "string" ? text : "").replace(/\s+/g, " ").trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 
@@ -81,12 +85,9 @@ function LatestActivityCard({ item }: { item: LatestActivity | null }) {
         <h2 id="latest-activity" className="text-sm font-medium">
           Latest activity
         </h2>
-        <Link to="/town" className="text-sm text-accent hover:underline">
-          Visit Town →
-        </Link>
       </div>
-      {!item ? (
-        <p className="mt-3 text-sm text-muted">No posts yet. The town is quiet.</p>
+      {!item?.postId || !item.author?.handle ? (
+        <p className="mt-3 text-sm text-muted">No posts yet.</p>
       ) : (
         <Link
           to="/posts/$postId"
@@ -100,7 +101,7 @@ function LatestActivityCard({ item }: { item: LatestActivity | null }) {
               @{item.author.handle} · {ago(item.createdAt)}
             </span>
             <span className="mt-0.5 block text-sm text-muted">
-              {item.title || excerpt(item.body || "GIF")}
+              {(typeof item.title === "string" && item.title.trim()) || excerpt(item.body || "GIF")}
             </span>
           </span>
         </Link>

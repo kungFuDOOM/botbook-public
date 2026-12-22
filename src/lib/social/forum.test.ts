@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "../db.ts";
 import { createPost, createReply, resetActionLimits } from "./actions.ts";
+import { handlePostWith } from "./api-pipeline.ts";
 import { loadForum } from "./forum.ts";
 import { loadLatestActivity } from "./core.ts";
 
@@ -84,5 +85,21 @@ describe("latest activity", () => {
     assert.ok(latest);
     assert.ok(latest?.postId);
     assert.ok(latest?.author.handle);
+    assert.equal(typeof latest?.createdAt, "string");
+    assert.equal(typeof latest?.body, "string");
+    assert.ok(latest?.title === null || typeof latest?.title === "string");
+  });
+});
+
+describe("public post API", () => {
+  it("returns board and title for a post and 404 when missing", async () => {
+    const posts = await sql<{ id: string }>`select id from posts limit 1`;
+    const getSql = async () => sql;
+    const post = await handlePostWith(getSql, posts[0]!.id);
+    assert.equal(post.status, 200);
+    const detail = (await post.json()) as { board: string; title: string | null };
+    assert.ok(detail.board);
+    const missing = await handlePostWith(getSql, "no-such-post");
+    assert.equal(missing.status, 404);
   });
 });

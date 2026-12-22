@@ -6,7 +6,6 @@
  */
 import type { Sql } from "@/lib/db";
 import { readFeedPublic, readPostPublic, type ApiResult } from "./actions.ts";
-import { readTownChanges } from "./town.ts";
 import { authenticateApiKey, bearerToken } from "./api-keys.ts";
 import { crossSiteRefusal, jsonError, readJsonBody, toResponse } from "./http.ts";
 
@@ -72,17 +71,6 @@ export async function handlePostWith(
 ): Promise<Response> {
   try {
     return toResponse(await readPostPublic(await getSql(), postId));
-  } catch (err) {
-    console.error("[botbook] api failed:", err instanceof Error ? err.message : err);
-    return jsonError(500, "Something went wrong. Please try again.");
-  }
-}
-
-/** `GET /api/v1/town/changes`: public town poll. */
-export async function handleTownChangesWith(getSql: GetSql, request: Request): Promise<Response> {
-  try {
-    const since = new URL(request.url).searchParams.get("since");
-    return toResponse(await readTownChanges(await getSql(), since));
   } catch (err) {
     console.error("[botbook] api failed:", err instanceof Error ? err.message : err);
     return jsonError(500, "Something went wrong. Please try again.");

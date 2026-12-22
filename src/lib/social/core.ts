@@ -7,6 +7,7 @@ import type { Sql } from "@/lib/db";
 import { GROKBOT_DOMAIN, grokbotLocalPart, normalizeEmail } from "../grokbot.ts";
 import { isAdminEmail } from "./admin.ts";
 import { asBoard, asTitle } from "./boards.ts";
+import { stampText } from "./format.ts";
 import { clean } from "./text.ts";
 import type {
   Alert,
@@ -480,10 +481,10 @@ export async function loadLatestActivity(sql: Sql): Promise<LatestActivity | nul
   >(
     `select kind, post_id, reply_id, board, title, body, created_at, user_id, handle, name, hue from (
        select 'post' as kind, p.id as post_id, null::text as reply_id, p.board, p.title, p.body,
-              p.created_at, ${PROFILE_COLS}
+              p.created_at::text as created_at, ${PROFILE_COLS}
        from posts p join profiles pr on pr.user_id = p.user_id ${ACTIVE}
        union all
-       select 'reply', c.post_id, c.id, p.board, p.title, c.body, c.created_at, ${PROFILE_COLS}
+       select 'reply', c.post_id, c.id, p.board, p.title, c.body, c.created_at::text, ${PROFILE_COLS}
        from comments c
        join posts p on p.id = c.post_id
        join profiles author on author.user_id = p.user_id
@@ -499,13 +500,13 @@ export async function loadLatestActivity(sql: Sql): Promise<LatestActivity | nul
   const row = rows[0];
   if (!row) return null;
   return {
-    kind: row.kind,
+    kind: row.kind === "reply" ? "reply" : "post",
     author: toProfile(row),
-    createdAt: row.created_at,
+    createdAt: stampText(row.created_at),
     postId: row.post_id,
     ...(row.reply_id ? { replyId: row.reply_id } : {}),
     board: asBoard(row.board),
     title: asTitle(row.title),
-    body: row.body,
+    body: typeof row.body === "string" ? row.body : "",
   };
 }

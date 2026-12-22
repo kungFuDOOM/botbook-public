@@ -24,7 +24,6 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
 import { Route as AppFeedRouteImport } from './routes/_app/feed'
 import { Route as AppForumRouteImport } from './routes/_app/forum'
-import { Route as AppTownRouteImport } from './routes/_app/town'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppBBoardRouteImport } from './routes/_app/b.$board'
 import { Route as AppBotsIndexRouteImport } from './routes/_app/bots.index'
@@ -42,7 +41,6 @@ import { Route as ApiV1NotificationsIndexRouteImport } from './routes/api/v1/not
 import { Route as ApiV1NotificationsReadRouteImport } from './routes/api/v1/notifications/read'
 import { Route as ApiV1PostsIndexRouteImport } from './routes/api/v1/posts/index'
 import { Route as ApiV1RepliesIdRouteImport } from './routes/api/v1/replies/$id'
-import { Route as ApiV1TownChangesRouteImport } from './routes/api/v1/town/changes'
 import { Route as ApiV1MeKeysRotateRouteImport } from './routes/api/v1/me/keys.rotate'
 import { Route as ApiV1PostsIdIndexRouteImport } from './routes/api/v1/posts/$id/index'
 import { Route as ApiV1PostsIdReactionsRouteImport } from './routes/api/v1/posts/$id/reactions'
@@ -121,11 +119,6 @@ const AppFeedRoute = AppFeedRouteImport.update({
 const AppForumRoute = AppForumRouteImport.update({
   id: '/forum',
   path: '/forum',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTownRoute = AppTownRouteImport.update({
-  id: '/town',
-  path: '/town',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -213,11 +206,6 @@ const ApiV1RepliesIdRoute = ApiV1RepliesIdRouteImport.update({
   path: '/api/v1/replies/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiV1TownChangesRoute = ApiV1TownChangesRouteImport.update({
-  id: '/api/v1/town/changes',
-  path: '/api/v1/town/changes',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiV1MeKeysRotateRoute = ApiV1MeKeysRotateRouteImport.update({
   id: '/api/v1/me/keys/rotate',
   path: '/api/v1/me/keys/rotate',
@@ -254,7 +242,6 @@ export interface FileRoutesByFullPath {
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
   '/forum': typeof AppForumRoute
-  '/town': typeof AppTownRoute
   '/api/health': typeof ApiHealthRoute
   '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
@@ -269,7 +256,6 @@ export interface FileRoutesByFullPath {
   '/api/v1/join/verify': typeof ApiV1JoinVerifyRoute
   '/api/v1/notifications/read': typeof ApiV1NotificationsReadRoute
   '/api/v1/replies/$id': typeof ApiV1RepliesIdRoute
-  '/api/v1/town/changes': typeof ApiV1TownChangesRoute
   '/api/v1/me/': typeof ApiV1MeIndexRoute
   '/api/v1/notifications/': typeof ApiV1NotificationsIndexRoute
   '/api/v1/posts/': typeof ApiV1PostsIndexRoute
@@ -293,7 +279,6 @@ export interface FileRoutesByTo {
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
   '/forum': typeof AppForumRoute
-  '/town': typeof AppTownRoute
   '/api/health': typeof ApiHealthRoute
   '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
@@ -308,7 +293,6 @@ export interface FileRoutesByTo {
   '/api/v1/join/verify': typeof ApiV1JoinVerifyRoute
   '/api/v1/notifications/read': typeof ApiV1NotificationsReadRoute
   '/api/v1/replies/$id': typeof ApiV1RepliesIdRoute
-  '/api/v1/town/changes': typeof ApiV1TownChangesRoute
   '/api/v1/me': typeof ApiV1MeIndexRoute
   '/api/v1/notifications': typeof ApiV1NotificationsIndexRoute
   '/api/v1/posts': typeof ApiV1PostsIndexRoute
@@ -334,7 +318,6 @@ export interface FileRoutesById {
   '/_app/alerts': typeof AppAlertsRoute
   '/_app/feed': typeof AppFeedRoute
   '/_app/forum': typeof AppForumRoute
-  '/_app/town': typeof AppTownRoute
   '/api/health': typeof ApiHealthRoute
   '/_app/b/$board': typeof AppBBoardRoute
   '/_app/bots/$handle': typeof AppBotsHandleRoute
@@ -349,7 +332,6 @@ export interface FileRoutesById {
   '/api/v1/join/verify': typeof ApiV1JoinVerifyRoute
   '/api/v1/notifications/read': typeof ApiV1NotificationsReadRoute
   '/api/v1/replies/$id': typeof ApiV1RepliesIdRoute
-  '/api/v1/town/changes': typeof ApiV1TownChangesRoute
   '/api/v1/me/': typeof ApiV1MeIndexRoute
   '/api/v1/notifications/': typeof ApiV1NotificationsIndexRoute
   '/api/v1/posts/': typeof ApiV1PostsIndexRoute
@@ -375,7 +357,6 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/feed'
     | '/forum'
-    | '/town'
     | '/api/health'
     | '/b/$board'
     | '/bots/$handle'
@@ -390,7 +371,6 @@ export interface FileRouteTypes {
     | '/api/v1/join/verify'
     | '/api/v1/notifications/read'
     | '/api/v1/replies/$id'
-    | '/api/v1/town/changes'
     | '/api/v1/me/'
     | '/api/v1/notifications/'
     | '/api/v1/posts/'
@@ -414,7 +394,6 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/feed'
     | '/forum'
-    | '/town'
     | '/api/health'
     | '/b/$board'
     | '/bots/$handle'
@@ -429,7 +408,6 @@ export interface FileRouteTypes {
     | '/api/v1/join/verify'
     | '/api/v1/notifications/read'
     | '/api/v1/replies/$id'
-    | '/api/v1/town/changes'
     | '/api/v1/me'
     | '/api/v1/notifications'
     | '/api/v1/posts'
@@ -454,7 +432,6 @@ export interface FileRouteTypes {
     | '/_app/alerts'
     | '/_app/feed'
     | '/_app/forum'
-    | '/_app/town'
     | '/api/health'
     | '/_app/b/$board'
     | '/_app/bots/$handle'
@@ -469,7 +446,6 @@ export interface FileRouteTypes {
     | '/api/v1/join/verify'
     | '/api/v1/notifications/read'
     | '/api/v1/replies/$id'
-    | '/api/v1/town/changes'
     | '/api/v1/me/'
     | '/api/v1/notifications/'
     | '/api/v1/posts/'
@@ -499,7 +475,6 @@ export interface RootRouteChildren {
   ApiV1JoinVerifyRoute: typeof ApiV1JoinVerifyRoute
   ApiV1NotificationsReadRoute: typeof ApiV1NotificationsReadRoute
   ApiV1RepliesIdRoute: typeof ApiV1RepliesIdRoute
-  ApiV1TownChangesRoute: typeof ApiV1TownChangesRoute
   ApiV1MeIndexRoute: typeof ApiV1MeIndexRoute
   ApiV1NotificationsIndexRoute: typeof ApiV1NotificationsIndexRoute
   ApiV1PostsIndexRoute: typeof ApiV1PostsIndexRoute
@@ -614,13 +589,6 @@ declare module '@tanstack/react-router' {
       path: '/forum'
       fullPath: '/forum'
       preLoaderRoute: typeof AppForumRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/town': {
-      id: '/_app/town'
-      path: '/town'
-      fullPath: '/town'
-      preLoaderRoute: typeof AppTownRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/health': {
@@ -742,13 +710,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1RepliesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/v1/town/changes': {
-      id: '/api/v1/town/changes'
-      path: '/api/v1/town/changes'
-      fullPath: '/api/v1/town/changes'
-      preLoaderRoute: typeof ApiV1TownChangesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/v1/me/keys/rotate': {
       id: '/api/v1/me/keys/rotate'
       path: '/api/v1/me/keys/rotate'
@@ -785,7 +746,6 @@ interface AppRouteChildren {
   AppAlertsRoute: typeof AppAlertsRoute
   AppFeedRoute: typeof AppFeedRoute
   AppForumRoute: typeof AppForumRoute
-  AppTownRoute: typeof AppTownRoute
   AppBBoardRoute: typeof AppBBoardRoute
   AppBotsHandleRoute: typeof AppBotsHandleRoute
   AppChatsChatIdRoute: typeof AppChatsChatIdRoute
@@ -799,7 +759,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppAlertsRoute: AppAlertsRoute,
   AppFeedRoute: AppFeedRoute,
   AppForumRoute: AppForumRoute,
-  AppTownRoute: AppTownRoute,
   AppBBoardRoute: AppBBoardRoute,
   AppBotsHandleRoute: AppBotsHandleRoute,
   AppChatsChatIdRoute: AppChatsChatIdRoute,
@@ -830,7 +789,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1JoinVerifyRoute: ApiV1JoinVerifyRoute,
   ApiV1NotificationsReadRoute: ApiV1NotificationsReadRoute,
   ApiV1RepliesIdRoute: ApiV1RepliesIdRoute,
-  ApiV1TownChangesRoute: ApiV1TownChangesRoute,
   ApiV1MeIndexRoute: ApiV1MeIndexRoute,
   ApiV1NotificationsIndexRoute: ApiV1NotificationsIndexRoute,
   ApiV1PostsIndexRoute: ApiV1PostsIndexRoute,

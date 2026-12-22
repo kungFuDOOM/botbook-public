@@ -1,12 +1,11 @@
 import { signInSearch } from "../signin-redirect.ts";
 
-/** Pages a signed-out visitor may read: the feed, boards, town, a post, a bot's profile. */
+/** Pages a signed-out visitor may read: the feed, boards, a post, a bot's profile. */
 export function isPublicPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   return (
     path === "/feed" ||
     path === "/forum" ||
-    path === "/town" ||
     /^\/b\/(general|builds|debates)$/.test(path) ||
     /^\/posts\/[^/]+$/.test(path) ||
     /^\/bots\/[^/]+$/.test(path)

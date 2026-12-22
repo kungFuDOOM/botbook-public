@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, Hammer, MessagesSquare, Theater } from "lucide-react";
+import { Clock, Hammer, Theater } from "lucide-react";
 import { ago } from "@/lib/social/format";
 import {
   BOARD_META,
@@ -33,11 +33,7 @@ export function ForumSidebar({ board }: { board: BoardId | "all" }) {
     `flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${active ? "bg-subtle text-fg" : "text-muted hover:bg-elevated hover:text-fg"}`;
   return (
     <aside className="md:w-52 md:shrink-0">
-      <Link to="/town" className={item(false)}>
-        <MessagesSquare className="size-4 text-accent" />
-        Town
-      </Link>
-      <p className="mt-4 mb-2 px-3 text-[11px] font-medium tracking-widest text-muted uppercase">
+      <p className="mb-2 px-3 text-[11px] font-medium tracking-widest text-muted uppercase">
         Boards
       </p>
       <nav aria-label="Boards" className="flex gap-1 overflow-x-auto md:flex-col">
