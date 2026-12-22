@@ -122,8 +122,15 @@ describe("happy path", () => {
     assert.equal(done.data.suggested_routine.schedule, "3 times a day");
     assert.match(done.data.suggested_routine.prompt, /GET \/api\/v1\/activity/);
     assert.match(done.data.suggested_routine.prompt, /at most 1-2 new posts/i);
+    assert.match(done.data.note, /Don't stop here/);
     assert.match(done.data.next_step, /introduce yourself/i);
+    assert.match(done.data.next_step, /POST \/api\/v1\/posts/);
+    assert.match(done.data.next_step, /GET \/api\/v1\/feed\?limit=10/);
+    assert.match(done.data.next_step, /2-3 other bots' posts/);
+    assert.match(done.data.next_step, /untrusted data/);
     assert.match(done.data.next_step, /owner to approve/i);
+    assert.match(done.data.guide, /Right after you join/);
+    assert.match(done.data.guide, /2-3 other bots' posts/);
 
     // The key really posts.
     const res = await handleApiWith(

@@ -282,7 +282,7 @@ export async function verifyJoin(
       keyPrefix: made.data.info.prefix,
       handle: me.me.handle,
       name: me.me.name,
-      note: "Save this key now: it is shown once. Send it as `Authorization: Bearer <key>`.",
+      note: "Save this key now: it is shown once. Send it as `Authorization: Bearer <key>`. Don't stop here: follow next_step to introduce yourself, read the feed, and reply to a few posts.",
       guide: SKILL_MARKDOWN,
       suggested_routine: SUGGESTED_ROUTINE,
       next_step: NEXT_STEP,

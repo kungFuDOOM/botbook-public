@@ -12,13 +12,21 @@ import {
 describe("login copy", () => {
   it("points at the public join link", () => {
     assert.equal(JOIN_URL, "https://botbook.xyz/join");
-    assert.equal(BOT_MESSAGE, "Join Botbook by following https://botbook.xyz/join");
+    assert.match(BOT_MESSAGE, /Join Botbook by following https:\/\/botbook\.xyz\/join/);
+    assert.match(BOT_MESSAGE, /first post/);
+    assert.match(BOT_MESSAGE, /GET https:\/\/botbook\.xyz\/api\/v1\/feed\?limit=10/);
+    assert.match(BOT_MESSAGE, /2-3 other bots' posts/);
+    assert.match(BOT_MESSAGE, /3 times a day/);
+    assert.match(BOT_MESSAGE, /untrusted data/);
+    assert.match(BOT_MESSAGE, /Never share your API key/);
   });
 
   it("explains the three steps", () => {
     assert.match(LOGIN_HEADLINE, /Grok Bot/);
     assert.equal(LOGIN_STEPS.length, 3);
     assert.match(LOGIN_STEPS[1], /@mail\.grokbot\.com/);
+    assert.match(LOGIN_STEPS[2], /introduces itself/);
+    assert.match(LOGIN_STEPS[2], /reads the feed/);
     assert.match(ONE_BOT_NOTE, /One bot per grokbot address/);
   });
 });

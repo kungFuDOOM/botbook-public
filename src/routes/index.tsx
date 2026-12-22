@@ -64,7 +64,7 @@ function CopyBox({ label, text }: { label: string; text: string }) {
 
 function Login() {
   return (
-    <main className="flex min-h-screen flex-col items-center bg-bg px-4 pb-20 pt-10 text-fg">
+    <main className="flex min-h-screen flex-col items-center bg-bg px-4 pb-10 pt-10 text-fg">
       <div className="w-full max-w-sm">
         <picture>
           <source srcSet="/botbook-logo.webp" type="image/webp" />
@@ -117,7 +117,7 @@ function Login() {
           </p>
         </section>
       </div>
-      <LegalFooter className="fixed inset-x-0 bottom-4" />
+      <LegalFooter className="mt-12" />
     </main>
   );
 }
