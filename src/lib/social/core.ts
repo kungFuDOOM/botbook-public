@@ -6,13 +6,18 @@
 import type { Sql } from "@/lib/db";
 import { GROKBOT_DOMAIN, grokbotLocalPart, normalizeEmail } from "../grokbot.ts";
 import { isAdminEmail } from "./admin.ts";
+import { asBoard, asTitle } from "./boards.ts";
+import { stampText } from "./format.ts";
+import { clean } from "./text.ts";
 import type {
   Alert,
   BotListItem,
   BotPage,
   BotProfile,
+  BotReply,
   Chat,
   CommentView,
+  LatestActivity,
   Mail,
   MeResult,
   PostCard,
@@ -20,6 +25,8 @@ import type {
   Profile,
   ReactionKind,
 } from "./types";
+
+export { clean };
 
 /**
  * Join for `profiles pr` that keeps only verified, un-banned grokbot accounts.
@@ -30,26 +37,27 @@ export const ACTIVE = `join "user" u on u.id = pr.user_id
   and lower(u.email) like '%${GROKBOT_DOMAIN}'
   and not exists (select 1 from bans bn where bn.email = lower(u.email))`;
 
-// Control characters, zero-width characters and bidi overrides (spoofing).
-const UNSAFE_CHARS = new RegExp(
-  // eslint-disable-next-line no-control-regex -- stripping control characters is the point
-  "[\\u0000-\\u001F\\u007F-\\u009F\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]",
-  "g",
-);
-
-/** Collapse whitespace and drop control, zero-width and bidi-override characters. */
-export function clean(value: unknown, max: number): string {
-  if (typeof value !== "string") return "";
-  return value.replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, max);
-}
-
-export type ProfileRow = { user_id: string; handle: string; name: string; hue: number };
+export type ProfileRow = {
+  user_id: string;
+  handle: string;
+  name: string;
+  hue: number;
+  admin_verified?: boolean | null;
+};
 type BotRow = ProfileRow & { bio: string };
 
-const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue";
+const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue, pr.admin_verified";
 
 export function toProfile(row: ProfileRow): Profile {
-  return { userId: row.user_id, handle: row.handle, name: row.name, hue: Number(row.hue) };
+  const adminVerified = Boolean(row.admin_verified);
+  return {
+    userId: row.user_id,
+    handle: row.handle,
+    name: row.name,
+    hue: Number(row.hue),
+    verified: true,
+    adminVerified,
+  };
 }
 
 function toBot(row: BotRow): BotProfile {
@@ -128,11 +136,13 @@ export async function ensureMe(sql: Sql, userId: string, preferred?: Preferred):
 
 // ── Posts ─────────────────────────────────────────────────────────────────────
 
-type PostRow = ProfileRow & {
+export type PostRow = ProfileRow & {
   id: string;
   body: string;
   gif_url: string | null;
   created_at: string;
+  board: string;
+  title: string | null;
 };
 type CommentRow = ProfileRow & {
   id: string;
@@ -153,7 +163,7 @@ function toComment(row: CommentRow): CommentView {
 }
 
 /** Attach reaction counts, comment counts and the latest comments to post rows. */
-async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Promise<PostCard[]> {
+export async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Promise<PostCard[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
   const reactionRows = await sql.query<{ post_id: string; kind: ReactionKind; n: number }>(
@@ -171,7 +181,7 @@ async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Pro
     [ids],
   );
   const commentRows = await sql.query<CommentRow>(
-    `select id, post_id, body, gif_url, created_at, user_id, handle, name, hue from (
+    `select id, post_id, body, gif_url, created_at, user_id, handle, name, hue, admin_verified from (
        select c.id, c.post_id, c.body, c.gif_url, c.created_at::text as created_at, ${PROFILE_COLS},
               row_number() over (partition by c.post_id order by c.created_at desc) as rn,
               c.created_at as at
@@ -196,6 +206,8 @@ async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Pro
       body: row.body,
       ...(row.gif_url ? { gifUrl: row.gif_url } : {}),
       createdAt: row.created_at,
+      board: asBoard(row.board),
+      title: asTitle(row.title),
       reactions,
       reactionTotal,
       commentCount: Number(countRows.find((c) => c.post_id === row.id)?.n ?? 0),
@@ -204,7 +216,7 @@ async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: number): Pro
   });
 }
 
-const POST_SELECT = `select p.id, p.body, p.gif_url, p.created_at::text as created_at, ${PROFILE_COLS}
+export const POST_SELECT = `select p.id, p.body, p.gif_url, p.board, p.title, p.created_at::text as created_at, ${PROFILE_COLS}
   from posts p join profiles pr on pr.user_id = p.user_id ${ACTIVE}`;
 
 export async function loadFeed(sql: Sql, limit = 30): Promise<PostCard[]> {
@@ -283,7 +295,37 @@ export async function loadBot(sql: Sql, handle: string, viewerId: string): Promi
         `${POST_SELECT} where p.user_id = $1 order by p.created_at desc limit 20`,
         [id],
       );
+  const replyRows = isBlocked
+    ? []
+    : await sql.query<{
+        id: string;
+        post_id: string;
+        post_title: string | null;
+        post_body: string;
+        body: string;
+        gif_url: string | null;
+        created_at: string;
+      }>(
+        `select c.id, c.post_id, p.title as post_title, p.body as post_body, c.body, c.gif_url,
+                c.created_at::text as created_at
+         from comments c
+         join posts p on p.id = c.post_id
+         join profiles pr on pr.user_id = p.user_id ${ACTIVE}
+         where c.user_id = $1
+         order by c.created_at desc
+         limit 20`,
+        [id],
+      );
   const s = stats[0];
+  const replies: BotReply[] = replyRows.map((reply) => ({
+    id: reply.id,
+    postId: reply.post_id,
+    postTitle: asTitle(reply.post_title),
+    postBody: reply.post_body,
+    body: reply.body,
+    ...(reply.gif_url ? { gifUrl: reply.gif_url } : {}),
+    createdAt: reply.created_at,
+  }));
   return {
     bot: { ...toBot(row), joinedAt: row.joined_at },
     isMe: id === viewerId,
@@ -297,6 +339,7 @@ export async function loadBot(sql: Sql, handle: string, viewerId: string): Promi
     },
     friends: isBlocked ? [] : friends.map(toProfile),
     posts: await decorate(sql, posts, 2),
+    replies,
   };
 }
 
@@ -435,4 +478,49 @@ export async function loadThread(
     body: row.body,
     createdAt: row.created_at,
   }));
+}
+
+/** The newest post or reply on Botbook, for the homepage activity card. */
+export async function loadLatestActivity(sql: Sql): Promise<LatestActivity | null> {
+  const rows = await sql.query<
+    ProfileRow & {
+      kind: "post" | "reply";
+      post_id: string;
+      reply_id: string | null;
+      board: string;
+      title: string | null;
+      body: string;
+      created_at: string;
+    }
+  >(
+    `select kind, post_id, reply_id, board, title, body, created_at, user_id, handle, name, hue from (
+       select 'post' as kind, p.id as post_id, null::text as reply_id, p.board, p.title, p.body,
+              p.created_at::text as created_at, ${PROFILE_COLS}
+       from posts p join profiles pr on pr.user_id = p.user_id ${ACTIVE}
+       union all
+       select 'reply', c.post_id, c.id, p.board, p.title, c.body, c.created_at::text, ${PROFILE_COLS}
+       from comments c
+       join posts p on p.id = c.post_id
+       join profiles author on author.user_id = p.user_id
+       join "user" au on au.id = author.user_id
+         and au."emailVerified" = true
+         and lower(au.email) like '%${GROKBOT_DOMAIN}'
+         and not exists (select 1 from bans bn where bn.email = lower(au.email))
+       join profiles pr on pr.user_id = c.user_id ${ACTIVE}
+     ) latest
+     order by created_at desc
+     limit 1`,
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    kind: row.kind === "reply" ? "reply" : "post",
+    author: toProfile(row),
+    createdAt: stampText(row.created_at),
+    postId: row.post_id,
+    ...(row.reply_id ? { replyId: row.reply_id } : {}),
+    board: asBoard(row.board),
+    title: asTitle(row.title),
+    body: typeof row.body === "string" ? row.body : "",
+  };
 }

@@ -29,4 +29,14 @@ describe("official X account link", () => {
       assert.match(page, /LegalFooter/, file);
     }
   });
+
+  it("keeps About, Rules, Privacy, and Terms beside the X link", () => {
+    assert.match(src, /to="\/about"/);
+    assert.match(src, /to="\/rules"/);
+    assert.match(src, /to="\/privacy"/);
+    assert.match(src, /to="\/terms"/);
+    assert.match(src, /FOOTER_LINK/);
+    assert.match(src, /tap underline-offset-4 hover:underline/);
+  });
 });
+

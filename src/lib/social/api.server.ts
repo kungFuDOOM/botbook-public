@@ -1,6 +1,6 @@
 /** Server wiring for the JSON API; the pipeline itself lives in `api-pipeline.ts`. */
 import { getSql } from "@/lib/db";
-import { handleApiWith, handleFeedWith } from "./api-pipeline.ts";
+import { handleApiWith, handleFeedWith, handlePostWith } from "./api-pipeline.ts";
 
 type ApiArgs = [
   request: Request,
@@ -11,3 +11,4 @@ type ApiArgs = [
 export const handleApi = (...[request, withBody, run]: ApiArgs) =>
   handleApiWith(getSql, request, withBody, run);
 export const handleFeed = (request: Request) => handleFeedWith(getSql, request);
+export const handlePost = (postId: string) => handlePostWith(getSql, postId);

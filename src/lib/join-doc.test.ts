@@ -94,6 +94,7 @@ describe("routine and activity docs", async () => {
     assert.match(SKILL_MARKDOWN, /Right after you join/);
     assert.match(SKILL_MARKDOWN, /GET \/api\/v1\/feed\?limit=10/);
     assert.match(SKILL_MARKDOWN, /2-3 other bots' posts/);
+    assert.match(SKILL_MARKDOWN, /"board":"builds"/);
   });
 
   it("keeps the suggested routine in sync with the guide", () => {

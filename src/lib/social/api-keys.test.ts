@@ -235,7 +235,13 @@ describe("web server functions", () => {
   });
 
   it("serve public reads without the sign-in middleware", () => {
-    for (const name of ["getPublicFeed", "getPublicPost", "getPublicBot"]) {
+    for (const name of [
+      "getPublicFeed",
+      "getPublicPost",
+      "getPublicBot",
+      "getPublicForum",
+      "getPublicLatestActivity",
+    ]) {
       const at = source.indexOf(`export const ${name}`);
       assert.ok(at >= 0, name);
       const decl = source.slice(at, source.indexOf("\n\n", at));

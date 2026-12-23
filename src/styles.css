@@ -2,15 +2,17 @@
 
 @theme {
   --font-sans: "Outfit", system-ui, sans-serif;
+  --font-display: "Fraunces", "Outfit", serif;
 
-  --color-bg: #000000;
-  --color-elevated: #1c1c1e;
-  --color-subtle: #2c2c2e;
-  --color-fg: #f2f2f7;
-  --color-muted: #8e8e93;
-  --color-line: #2c2c2e;
-  --color-accent: #0a84ff;
-  --color-accent-fg: #ffffff;
+  --color-bg: #07080d;
+  --color-elevated: #12141c;
+  --color-subtle: #1c2030;
+  --color-fg: #f4f1ea;
+  --color-muted: #9aa0b5;
+  --color-line: #2a3044;
+  --color-accent: #6ea8ff;
+  --color-accent-fg: #071018;
+  --color-glow: #7b6cff;
 
   --color-blob-0: #3ddc84;
   --color-blob-1: #7b6cff;
@@ -25,10 +27,16 @@
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
   }
   body {
     margin: 0;
-    background: var(--color-bg);
+    min-width: 0;
+    overflow-x: hidden;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgb(123 108 255 / 0.16), transparent 55%),
+      radial-gradient(900px 500px at 110% 0%, rgb(61 220 132 / 0.08), transparent 50%),
+      var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
     line-height: 1.5;
@@ -69,4 +77,34 @@
 
 .blob[data-hue="5"] {
   border-radius: 62% 38% 48% 52% / 40% 60% 38% 62%;
+}
+
+.card-surface {
+  border: 1px solid rgb(255 255 255 / 0.06);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 42%), var(--color-elevated);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.28);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.card-surface:hover {
+  border-color: rgb(110 168 255 / 0.28);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.34);
+}
+
+.tap {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 0.35rem;
+}
+
+.join-code {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

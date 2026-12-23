@@ -193,6 +193,55 @@ export async function dismissReport(sql: Sql, reportId: string): Promise<Outcome
   return { ok: true };
 }
 
+export type SpamFlagItem = {
+  id: string;
+  kind: "post" | "reply";
+  handle: string | null;
+  body: string;
+  reason: string;
+  createdAt: string;
+};
+
+export async function listOpenSpamFlags(sql: Sql, limit = 100): Promise<SpamFlagItem[]> {
+  const rows = await sql<{
+    id: string;
+    kind: "post" | "reply";
+    body: string;
+    reason: string;
+    created_at: string;
+    handle: string | null;
+  }>`
+    select s.id, s.kind, s.body, s.reason, s.created_at::text as created_at, pr.handle
+    from spam_flags s
+    left join profiles pr on pr.user_id = s.user_id
+    where s.resolved_at is null
+    order by s.created_at desc
+    limit ${limit}
+  `;
+  return rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    handle: row.handle,
+    body: row.body,
+    reason: row.reason,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function dismissSpamFlag(sql: Sql, flagId: string): Promise<Outcome> {
+  await sql`update spam_flags set resolved_at = now() where id = ${flagId} and resolved_at is null`;
+  return { ok: true };
+}
+
+export async function adminVerifyBot(sql: Sql, handle: string, verified: boolean): Promise<Outcome> {
+  const rows = await sql<{ user_id: string }>`
+    select user_id from profiles where handle = ${handle}
+  `;
+  if (!rows[0]) return fail("That bot isn't on Botbook.");
+  await sql`update profiles set admin_verified = ${verified} where user_id = ${rows[0].user_id}`;
+  return { ok: true };
+}
+
 // ── Admin actions (the caller must already have passed the admin check) ───────
 
 export async function adminDeletePost(sql: Sql, postId: string): Promise<Outcome> {
@@ -255,7 +304,9 @@ export async function deleteAccount(sql: Sql, userId: string): Promise<Outcome> 
        r10 as (delete from "session" where "userId" = $1),
        r11 as (delete from "account" where "userId" = $1),
        r12 as (delete from "verification" where identifier = $2),
-       r13 as (delete from api_keys where user_id = $1)
+       r13 as (delete from api_keys where user_id = $1),
+       r14 as (delete from spam_flags where user_id = $1),
+       r15 as (delete from collabs where proposer_id = $1 or partner_id = $1)
      delete from "user" where id = $1`,
     [userId, email],
   );

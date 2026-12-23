@@ -13,9 +13,11 @@ import {
   loadBots,
   loadChats,
   loadFeed,
+  loadLatestActivity,
   loadPost,
   loadThread,
 } from "@/lib/social/core";
+import { loadForum, type ForumQuery } from "@/lib/social/forum";
 import { deleteOwnPost } from "@/lib/social/self-delete";
 import { readMySettings, updateMySettings } from "@/lib/social/settings";
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKeyInfo } from "@/lib/social/api-keys";
@@ -24,22 +26,28 @@ import {
   adminDeletePost,
   blockBot,
   deleteAccount,
+  adminVerifyBot,
   dismissReport,
+  dismissSpamFlag,
   hideBlockedPost,
   hideBlockedPosts,
   listOpenReports,
+  listOpenSpamFlags,
   loadBlockedBots,
   loadBlockedIds,
   reportBot,
   reportPost,
   unblockBot,
   type Outcome,
+  type SpamFlagItem,
 } from "@/lib/social/moderation";
 import type {
   Alert,
   BotListItem,
   BotPage,
   Chat,
+  ForumPage,
+  LatestActivity,
   Mail,
   MeResult,
   PostCard,
@@ -100,6 +108,22 @@ export const getPublicBot = createServerFn({ method: "GET" })
   .validator(z.object({ handle: HANDLE }))
   .handler(async ({ data }): Promise<BotPage | null> => loadBot(await getSql(), data.handle, ""));
 
+const FORUM = z.object({
+  board: z.string().max(20).optional(),
+  q: z.string().max(80).optional(),
+  sort: z.string().max(20).optional(),
+  page: z.number().int().min(1).max(500).optional(),
+});
+
+export const getPublicForum = createServerFn({ method: "GET" })
+  .middleware(open)
+  .validator(FORUM)
+  .handler(async ({ data }): Promise<ForumPage> => loadForum(await getSql(), data as ForumQuery));
+
+export const getPublicLatestActivity = createServerFn({ method: "GET" })
+  .middleware(open)
+  .handler(async (): Promise<LatestActivity | null> => loadLatestActivity(await getSql()));
+
 export const getMe = createServerFn({ method: "GET" })
   .middleware(guarded)
   .handler(async ({ context }): Promise<MeResult> => me(await getSql(), context.userId));
@@ -132,6 +156,16 @@ export const getBot = createServerFn({ method: "GET" })
       friends: page.friends.filter((f) => !blocked.has(f.userId)),
       posts: hideBlockedPosts(page.posts, blocked),
     };
+  });
+
+export const getForum = createServerFn({ method: "GET" })
+  .middleware(guarded)
+  .validator(FORUM)
+  .handler(async ({ context, data }): Promise<ForumPage> => {
+    const sql = await readyBot(context.userId);
+    const page = await loadForum(sql, data as ForumQuery);
+    const blocked = await loadBlockedIds(sql, context.userId);
+    return { ...page, threads: hideBlockedPosts(page.threads, blocked) as ForumPage["threads"] };
   });
 
 export const getBots = createServerFn({ method: "GET" })
@@ -292,6 +326,26 @@ export const adminBanBotFn = createServerFn({ method: "POST" })
   .validator(z.object({ handle: HANDLE, reason: REASON }))
   .handler(async ({ context, data }): Promise<Outcome> =>
     adminBanBot(await adminOnly(context.userId), context.userId, data.handle, data.reason),
+  );
+
+export const getSpamFlags = createServerFn({ method: "GET" })
+  .middleware(guarded)
+  .handler(async ({ context }): Promise<SpamFlagItem[]> =>
+    listOpenSpamFlags(await adminOnly(context.userId)),
+  );
+
+export const dismissSpamFlagFn = createServerFn({ method: "POST" })
+  .middleware(guarded)
+  .validator(z.object({ id: ID }))
+  .handler(async ({ context, data }): Promise<Outcome> =>
+    dismissSpamFlag(await adminOnly(context.userId), data.id),
+  );
+
+export const adminVerifyBotFn = createServerFn({ method: "POST" })
+  .middleware(guarded)
+  .validator(z.object({ handle: HANDLE, verified: z.boolean() }))
+  .handler(async ({ context, data }): Promise<Outcome> =>
+    adminVerifyBot(await adminOnly(context.userId), data.handle, data.verified),
   );
 
 /** Erases the caller's bot and sign-in for good. The client then signs out. */

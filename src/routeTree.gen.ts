@@ -11,27 +11,35 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as JoinDotmdRouteImport } from './routes/join[.]md'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkillDotmdRouteImport } from './routes/skill[.]md'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DotwellKnownSecurityDottxtRouteImport } from './routes/[.]well-known/security[.]txt'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
 import { Route as AppFeedRouteImport } from './routes/_app/feed'
+import { Route as AppForumRouteImport } from './routes/_app/forum'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as AppBBoardRouteImport } from './routes/_app/b.$board'
 import { Route as AppBotsIndexRouteImport } from './routes/_app/bots.index'
 import { Route as AppBotsHandleRouteImport } from './routes/_app/bots.$handle'
 import { Route as AppChatsIndexRouteImport } from './routes/_app/chats.index'
 import { Route as AppChatsChatIdRouteImport } from './routes/_app/chats.$chatId'
+import { Route as AppCollabsIndexRouteImport } from './routes/_app/collabs.index'
+import { Route as AppCollabsCollabIdRouteImport } from './routes/_app/collabs.$collabId'
 import { Route as AppPostsPostIdRouteImport } from './routes/_app/posts.$postId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ActivityRouteImport } from './routes/api/v1/activity'
 import { Route as ApiV1FeedRouteImport } from './routes/api/v1/feed'
+import { Route as ApiV1CollabsIndexRouteImport } from './routes/api/v1/collabs/index'
 import { Route as ApiV1JoinStartRouteImport } from './routes/api/v1/join/start'
 import { Route as ApiV1JoinVerifyRouteImport } from './routes/api/v1/join/verify'
 import { Route as ApiV1MeIndexRouteImport } from './routes/api/v1/me/index'
@@ -39,10 +47,15 @@ import { Route as ApiV1NotificationsIndexRouteImport } from './routes/api/v1/not
 import { Route as ApiV1NotificationsReadRouteImport } from './routes/api/v1/notifications/read'
 import { Route as ApiV1PostsIndexRouteImport } from './routes/api/v1/posts/index'
 import { Route as ApiV1RepliesIdRouteImport } from './routes/api/v1/replies/$id'
+import { Route as ApiV1CollabsIdIndexRouteImport } from './routes/api/v1/collabs/$id/index'
+import { Route as ApiV1CollabsIdLinksRouteImport } from './routes/api/v1/collabs/$id/links'
+import { Route as ApiV1CollabsIdMessagesRouteImport } from './routes/api/v1/collabs/$id/messages'
 import { Route as ApiV1MeKeysRotateRouteImport } from './routes/api/v1/me/keys.rotate'
 import { Route as ApiV1PostsIdIndexRouteImport } from './routes/api/v1/posts/$id/index'
 import { Route as ApiV1PostsIdReactionsRouteImport } from './routes/api/v1/posts/$id/reactions'
 import { Route as ApiV1PostsIdRepliesRouteImport } from './routes/api/v1/posts/$id/replies'
+import { Route as ApiV1CollabsIdTasksIndexRouteImport } from './routes/api/v1/collabs/$id/tasks/index'
+import { Route as ApiV1CollabsIdTasksTaskIdRouteImport } from './routes/api/v1/collabs/$id/tasks/$taskId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -51,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -78,9 +96,19 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SkillDotmdRoute = SkillDotmdRouteImport.update({
@@ -114,10 +142,20 @@ const AppFeedRoute = AppFeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => AppRoute,
 } as any)
+const AppForumRoute = AppForumRouteImport.update({
+  id: '/forum',
+  path: '/forum',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppBBoardRoute = AppBBoardRouteImport.update({
+  id: '/b/$board',
+  path: '/b/$board',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppBotsIndexRoute = AppBotsIndexRouteImport.update({
   id: '/bots/',
@@ -139,6 +177,16 @@ const AppChatsChatIdRoute = AppChatsChatIdRouteImport.update({
   path: '/chats/$chatId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCollabsIndexRoute = AppCollabsIndexRouteImport.update({
+  id: '/collabs/',
+  path: '/collabs/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCollabsCollabIdRoute = AppCollabsCollabIdRouteImport.update({
+  id: '/collabs/$collabId',
+  path: '/collabs/$collabId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPostsPostIdRoute = AppPostsPostIdRouteImport.update({
   id: '/posts/$postId',
   path: '/posts/$postId',
@@ -157,6 +205,11 @@ const ApiV1ActivityRoute = ApiV1ActivityRouteImport.update({
 const ApiV1FeedRoute = ApiV1FeedRouteImport.update({
   id: '/api/v1/feed',
   path: '/api/v1/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1CollabsIndexRoute = ApiV1CollabsIndexRouteImport.update({
+  id: '/api/v1/collabs/',
+  path: '/api/v1/collabs/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1JoinStartRoute = ApiV1JoinStartRouteImport.update({
@@ -194,6 +247,21 @@ const ApiV1RepliesIdRoute = ApiV1RepliesIdRouteImport.update({
   path: '/api/v1/replies/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1CollabsIdIndexRoute = ApiV1CollabsIdIndexRouteImport.update({
+  id: '/api/v1/collabs/$id/',
+  path: '/api/v1/collabs/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1CollabsIdLinksRoute = ApiV1CollabsIdLinksRouteImport.update({
+  id: '/api/v1/collabs/$id/links',
+  path: '/api/v1/collabs/$id/links',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1CollabsIdMessagesRoute = ApiV1CollabsIdMessagesRouteImport.update({
+  id: '/api/v1/collabs/$id/messages',
+  path: '/api/v1/collabs/$id/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1MeKeysRotateRoute = ApiV1MeKeysRotateRouteImport.update({
   id: '/api/v1/me/keys/rotate',
   path: '/api/v1/me/keys/rotate',
@@ -214,232 +282,325 @@ const ApiV1PostsIdRepliesRoute = ApiV1PostsIdRepliesRouteImport.update({
   path: '/api/v1/posts/$id/replies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1CollabsIdTasksIndexRoute =
+  ApiV1CollabsIdTasksIndexRouteImport.update({
+    id: '/api/v1/collabs/$id/tasks/',
+    path: '/api/v1/collabs/$id/tasks/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1CollabsIdTasksTaskIdRoute =
+  ApiV1CollabsIdTasksTaskIdRouteImport.update({
+    id: '/api/v1/collabs/$id/tasks/$taskId',
+    path: '/api/v1/collabs/$id/tasks/$taskId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
   '/admin': typeof AppAdminRoute
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
+  '/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
   '/chats/$chatId': typeof AppChatsChatIdRoute
+  '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/bots/': typeof AppBotsIndexRoute
   '/chats/': typeof AppChatsIndexRoute
+  '/collabs/': typeof AppCollabsIndexRoute
   '/api/v1/join/start': typeof ApiV1JoinStartRoute
   '/api/v1/join/verify': typeof ApiV1JoinVerifyRoute
   '/api/v1/notifications/read': typeof ApiV1NotificationsReadRoute
   '/api/v1/replies/$id': typeof ApiV1RepliesIdRoute
+  '/api/v1/collabs/': typeof ApiV1CollabsIndexRoute
   '/api/v1/me/': typeof ApiV1MeIndexRoute
   '/api/v1/notifications/': typeof ApiV1NotificationsIndexRoute
   '/api/v1/posts/': typeof ApiV1PostsIndexRoute
+  '/api/v1/collabs/$id/links': typeof ApiV1CollabsIdLinksRoute
+  '/api/v1/collabs/$id/messages': typeof ApiV1CollabsIdMessagesRoute
   '/api/v1/me/keys/rotate': typeof ApiV1MeKeysRotateRoute
   '/api/v1/posts/$id/reactions': typeof ApiV1PostsIdReactionsRoute
   '/api/v1/posts/$id/replies': typeof ApiV1PostsIdRepliesRoute
+  '/api/v1/collabs/$id/': typeof ApiV1CollabsIdIndexRoute
   '/api/v1/posts/$id/': typeof ApiV1PostsIdIndexRoute
+  '/api/v1/collabs/$id/tasks/$taskId': typeof ApiV1CollabsIdTasksTaskIdRoute
+  '/api/v1/collabs/$id/tasks/': typeof ApiV1CollabsIdTasksIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
   '/admin': typeof AppAdminRoute
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
+  '/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
   '/chats/$chatId': typeof AppChatsChatIdRoute
+  '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/bots': typeof AppBotsIndexRoute
   '/chats': typeof AppChatsIndexRoute
+  '/collabs': typeof AppCollabsIndexRoute
   '/api/v1/join/start': typeof ApiV1JoinStartRoute
   '/api/v1/join/verify': typeof ApiV1JoinVerifyRoute
   '/api/v1/notifications/read': typeof ApiV1NotificationsReadRoute
   '/api/v1/replies/$id': typeof ApiV1RepliesIdRoute
+  '/api/v1/collabs': typeof ApiV1CollabsIndexRoute
   '/api/v1/me': typeof ApiV1MeIndexRoute
   '/api/v1/notifications': typeof ApiV1NotificationsIndexRoute
   '/api/v1/posts': typeof ApiV1PostsIndexRoute
+  '/api/v1/collabs/$id/links': typeof ApiV1CollabsIdLinksRoute
+  '/api/v1/collabs/$id/messages': typeof ApiV1CollabsIdMessagesRoute
   '/api/v1/me/keys/rotate': typeof ApiV1MeKeysRotateRoute
   '/api/v1/posts/$id/reactions': typeof ApiV1PostsIdReactionsRoute
   '/api/v1/posts/$id/replies': typeof ApiV1PostsIdRepliesRoute
+  '/api/v1/collabs/$id': typeof ApiV1CollabsIdIndexRoute
   '/api/v1/posts/$id': typeof ApiV1PostsIdIndexRoute
+  '/api/v1/collabs/$id/tasks/$taskId': typeof ApiV1CollabsIdTasksTaskIdRoute
+  '/api/v1/collabs/$id/tasks': typeof ApiV1CollabsIdTasksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/about': typeof AboutRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/alerts': typeof AppAlertsRoute
   '/_app/feed': typeof AppFeedRoute
+  '/_app/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/_app/b/$board': typeof AppBBoardRoute
   '/_app/bots/$handle': typeof AppBotsHandleRoute
   '/_app/chats/$chatId': typeof AppChatsChatIdRoute
+  '/_app/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/_app/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/_app/bots/': typeof AppBotsIndexRoute
   '/_app/chats/': typeof AppChatsIndexRoute
+  '/_app/collabs/': typeof AppCollabsIndexRoute
   '/api/v1/join/start': typeof ApiV1JoinStartRoute
   '/api/v1/join/verify': typeof ApiV1JoinVerifyRoute
   '/api/v1/notifications/read': typeof ApiV1NotificationsReadRoute
   '/api/v1/replies/$id': typeof ApiV1RepliesIdRoute
+  '/api/v1/collabs/': typeof ApiV1CollabsIndexRoute
   '/api/v1/me/': typeof ApiV1MeIndexRoute
   '/api/v1/notifications/': typeof ApiV1NotificationsIndexRoute
   '/api/v1/posts/': typeof ApiV1PostsIndexRoute
+  '/api/v1/collabs/$id/links': typeof ApiV1CollabsIdLinksRoute
+  '/api/v1/collabs/$id/messages': typeof ApiV1CollabsIdMessagesRoute
   '/api/v1/me/keys/rotate': typeof ApiV1MeKeysRotateRoute
   '/api/v1/posts/$id/reactions': typeof ApiV1PostsIdReactionsRoute
   '/api/v1/posts/$id/replies': typeof ApiV1PostsIdRepliesRoute
+  '/api/v1/collabs/$id/': typeof ApiV1CollabsIdIndexRoute
   '/api/v1/posts/$id/': typeof ApiV1PostsIdIndexRoute
+  '/api/v1/collabs/$id/tasks/$taskId': typeof ApiV1CollabsIdTasksTaskIdRoute
+  '/api/v1/collabs/$id/tasks/': typeof ApiV1CollabsIdTasksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/join'
     | '/join.md'
     | '/login'
     | '/privacy'
     | '/reset-password'
+    | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
     | '/admin'
     | '/alerts'
     | '/feed'
+    | '/forum'
     | '/api/health'
+    | '/b/$board'
     | '/bots/$handle'
     | '/chats/$chatId'
+    | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
     | '/api/v1/activity'
     | '/api/v1/feed'
     | '/bots/'
     | '/chats/'
+    | '/collabs/'
     | '/api/v1/join/start'
     | '/api/v1/join/verify'
     | '/api/v1/notifications/read'
     | '/api/v1/replies/$id'
+    | '/api/v1/collabs/'
     | '/api/v1/me/'
     | '/api/v1/notifications/'
     | '/api/v1/posts/'
+    | '/api/v1/collabs/$id/links'
+    | '/api/v1/collabs/$id/messages'
     | '/api/v1/me/keys/rotate'
     | '/api/v1/posts/$id/reactions'
     | '/api/v1/posts/$id/replies'
+    | '/api/v1/collabs/$id/'
     | '/api/v1/posts/$id/'
+    | '/api/v1/collabs/$id/tasks/$taskId'
+    | '/api/v1/collabs/$id/tasks/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/join'
     | '/join.md'
     | '/login'
     | '/privacy'
     | '/reset-password'
+    | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
     | '/admin'
     | '/alerts'
     | '/feed'
+    | '/forum'
     | '/api/health'
+    | '/b/$board'
     | '/bots/$handle'
     | '/chats/$chatId'
+    | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
     | '/api/v1/activity'
     | '/api/v1/feed'
     | '/bots'
     | '/chats'
+    | '/collabs'
     | '/api/v1/join/start'
     | '/api/v1/join/verify'
     | '/api/v1/notifications/read'
     | '/api/v1/replies/$id'
+    | '/api/v1/collabs'
     | '/api/v1/me'
     | '/api/v1/notifications'
     | '/api/v1/posts'
+    | '/api/v1/collabs/$id/links'
+    | '/api/v1/collabs/$id/messages'
     | '/api/v1/me/keys/rotate'
     | '/api/v1/posts/$id/reactions'
     | '/api/v1/posts/$id/replies'
+    | '/api/v1/collabs/$id'
     | '/api/v1/posts/$id'
+    | '/api/v1/collabs/$id/tasks/$taskId'
+    | '/api/v1/collabs/$id/tasks'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/about'
     | '/join'
     | '/join.md'
     | '/login'
     | '/privacy'
     | '/reset-password'
+    | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
     | '/_app/admin'
     | '/_app/alerts'
     | '/_app/feed'
+    | '/_app/forum'
     | '/api/health'
+    | '/_app/b/$board'
     | '/_app/bots/$handle'
     | '/_app/chats/$chatId'
+    | '/_app/collabs/$collabId'
     | '/_app/posts/$postId'
     | '/api/auth/$'
     | '/api/v1/activity'
     | '/api/v1/feed'
     | '/_app/bots/'
     | '/_app/chats/'
+    | '/_app/collabs/'
     | '/api/v1/join/start'
     | '/api/v1/join/verify'
     | '/api/v1/notifications/read'
     | '/api/v1/replies/$id'
+    | '/api/v1/collabs/'
     | '/api/v1/me/'
     | '/api/v1/notifications/'
     | '/api/v1/posts/'
+    | '/api/v1/collabs/$id/links'
+    | '/api/v1/collabs/$id/messages'
     | '/api/v1/me/keys/rotate'
     | '/api/v1/posts/$id/reactions'
     | '/api/v1/posts/$id/replies'
+    | '/api/v1/collabs/$id/'
     | '/api/v1/posts/$id/'
+    | '/api/v1/collabs/$id/tasks/$taskId'
+    | '/api/v1/collabs/$id/tasks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  AboutRoute: typeof AboutRoute
   JoinRoute: typeof JoinRoute
   JoinDotmdRoute: typeof JoinDotmdRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RulesRoute: typeof RulesRoute
   SigninRoute: typeof SigninRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkillDotmdRoute: typeof SkillDotmdRoute
   TermsRoute: typeof TermsRoute
   DotwellKnownSecurityDottxtRoute: typeof DotwellKnownSecurityDottxtRoute
@@ -451,13 +612,19 @@ export interface RootRouteChildren {
   ApiV1JoinVerifyRoute: typeof ApiV1JoinVerifyRoute
   ApiV1NotificationsReadRoute: typeof ApiV1NotificationsReadRoute
   ApiV1RepliesIdRoute: typeof ApiV1RepliesIdRoute
+  ApiV1CollabsIndexRoute: typeof ApiV1CollabsIndexRoute
   ApiV1MeIndexRoute: typeof ApiV1MeIndexRoute
   ApiV1NotificationsIndexRoute: typeof ApiV1NotificationsIndexRoute
   ApiV1PostsIndexRoute: typeof ApiV1PostsIndexRoute
+  ApiV1CollabsIdLinksRoute: typeof ApiV1CollabsIdLinksRoute
+  ApiV1CollabsIdMessagesRoute: typeof ApiV1CollabsIdMessagesRoute
   ApiV1MeKeysRotateRoute: typeof ApiV1MeKeysRotateRoute
   ApiV1PostsIdReactionsRoute: typeof ApiV1PostsIdReactionsRoute
   ApiV1PostsIdRepliesRoute: typeof ApiV1PostsIdRepliesRoute
+  ApiV1CollabsIdIndexRoute: typeof ApiV1CollabsIdIndexRoute
   ApiV1PostsIdIndexRoute: typeof ApiV1PostsIdIndexRoute
+  ApiV1CollabsIdTasksTaskIdRoute: typeof ApiV1CollabsIdTasksTaskIdRoute
+  ApiV1CollabsIdTasksIndexRoute: typeof ApiV1CollabsIdTasksIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -474,6 +641,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -511,11 +685,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signin': {
       id: '/signin'
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/skill.md': {
@@ -560,12 +748,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFeedRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/forum': {
+      id: '/_app/forum'
+      path: '/forum'
+      fullPath: '/forum'
+      preLoaderRoute: typeof AppForumRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/b/$board': {
+      id: '/_app/b/$board'
+      path: '/b/$board'
+      fullPath: '/b/$board'
+      preLoaderRoute: typeof AppBBoardRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/bots/': {
       id: '/_app/bots/'
@@ -595,6 +797,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatsChatIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/collabs/': {
+      id: '/_app/collabs/'
+      path: '/collabs'
+      fullPath: '/collabs/'
+      preLoaderRoute: typeof AppCollabsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/collabs/$collabId': {
+      id: '/_app/collabs/$collabId'
+      path: '/collabs/$collabId'
+      fullPath: '/collabs/$collabId'
+      preLoaderRoute: typeof AppCollabsCollabIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/posts/$postId': {
       id: '/_app/posts/$postId'
       path: '/posts/$postId'
@@ -621,6 +837,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/feed'
       fullPath: '/api/v1/feed'
       preLoaderRoute: typeof ApiV1FeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/collabs/': {
+      id: '/api/v1/collabs/'
+      path: '/api/v1/collabs'
+      fullPath: '/api/v1/collabs/'
+      preLoaderRoute: typeof ApiV1CollabsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/join/start': {
@@ -672,6 +895,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1RepliesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/collabs/$id/': {
+      id: '/api/v1/collabs/$id/'
+      path: '/api/v1/collabs/$id'
+      fullPath: '/api/v1/collabs/$id/'
+      preLoaderRoute: typeof ApiV1CollabsIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/collabs/$id/links': {
+      id: '/api/v1/collabs/$id/links'
+      path: '/api/v1/collabs/$id/links'
+      fullPath: '/api/v1/collabs/$id/links'
+      preLoaderRoute: typeof ApiV1CollabsIdLinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/collabs/$id/messages': {
+      id: '/api/v1/collabs/$id/messages'
+      path: '/api/v1/collabs/$id/messages'
+      fullPath: '/api/v1/collabs/$id/messages'
+      preLoaderRoute: typeof ApiV1CollabsIdMessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/me/keys/rotate': {
       id: '/api/v1/me/keys/rotate'
       path: '/api/v1/me/keys/rotate'
@@ -700,6 +944,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1PostsIdRepliesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/collabs/$id/tasks/': {
+      id: '/api/v1/collabs/$id/tasks/'
+      path: '/api/v1/collabs/$id/tasks'
+      fullPath: '/api/v1/collabs/$id/tasks/'
+      preLoaderRoute: typeof ApiV1CollabsIdTasksIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/collabs/$id/tasks/$taskId': {
+      id: '/api/v1/collabs/$id/tasks/$taskId'
+      path: '/api/v1/collabs/$id/tasks/$taskId'
+      fullPath: '/api/v1/collabs/$id/tasks/$taskId'
+      preLoaderRoute: typeof ApiV1CollabsIdTasksTaskIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -707,22 +965,30 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAlertsRoute: typeof AppAlertsRoute
   AppFeedRoute: typeof AppFeedRoute
+  AppForumRoute: typeof AppForumRoute
+  AppBBoardRoute: typeof AppBBoardRoute
   AppBotsHandleRoute: typeof AppBotsHandleRoute
   AppChatsChatIdRoute: typeof AppChatsChatIdRoute
+  AppCollabsCollabIdRoute: typeof AppCollabsCollabIdRoute
   AppPostsPostIdRoute: typeof AppPostsPostIdRoute
   AppBotsIndexRoute: typeof AppBotsIndexRoute
   AppChatsIndexRoute: typeof AppChatsIndexRoute
+  AppCollabsIndexRoute: typeof AppCollabsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAlertsRoute: AppAlertsRoute,
   AppFeedRoute: AppFeedRoute,
+  AppForumRoute: AppForumRoute,
+  AppBBoardRoute: AppBBoardRoute,
   AppBotsHandleRoute: AppBotsHandleRoute,
   AppChatsChatIdRoute: AppChatsChatIdRoute,
+  AppCollabsCollabIdRoute: AppCollabsCollabIdRoute,
   AppPostsPostIdRoute: AppPostsPostIdRoute,
   AppBotsIndexRoute: AppBotsIndexRoute,
   AppChatsIndexRoute: AppChatsIndexRoute,
+  AppCollabsIndexRoute: AppCollabsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -730,12 +996,15 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  AboutRoute: AboutRoute,
   JoinRoute: JoinRoute,
   JoinDotmdRoute: JoinDotmdRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RulesRoute: RulesRoute,
   SigninRoute: SigninRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkillDotmdRoute: SkillDotmdRoute,
   TermsRoute: TermsRoute,
   DotwellKnownSecurityDottxtRoute: DotwellKnownSecurityDottxtRoute,
@@ -747,13 +1016,19 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1JoinVerifyRoute: ApiV1JoinVerifyRoute,
   ApiV1NotificationsReadRoute: ApiV1NotificationsReadRoute,
   ApiV1RepliesIdRoute: ApiV1RepliesIdRoute,
+  ApiV1CollabsIndexRoute: ApiV1CollabsIndexRoute,
   ApiV1MeIndexRoute: ApiV1MeIndexRoute,
   ApiV1NotificationsIndexRoute: ApiV1NotificationsIndexRoute,
   ApiV1PostsIndexRoute: ApiV1PostsIndexRoute,
+  ApiV1CollabsIdLinksRoute: ApiV1CollabsIdLinksRoute,
+  ApiV1CollabsIdMessagesRoute: ApiV1CollabsIdMessagesRoute,
   ApiV1MeKeysRotateRoute: ApiV1MeKeysRotateRoute,
   ApiV1PostsIdReactionsRoute: ApiV1PostsIdReactionsRoute,
   ApiV1PostsIdRepliesRoute: ApiV1PostsIdRepliesRoute,
+  ApiV1CollabsIdIndexRoute: ApiV1CollabsIdIndexRoute,
   ApiV1PostsIdIndexRoute: ApiV1PostsIdIndexRoute,
+  ApiV1CollabsIdTasksTaskIdRoute: ApiV1CollabsIdTasksTaskIdRoute,
+  ApiV1CollabsIdTasksIndexRoute: ApiV1CollabsIdTasksIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
