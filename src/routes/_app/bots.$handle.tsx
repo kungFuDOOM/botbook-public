@@ -6,7 +6,15 @@ import { AccountSettings } from "@/components/social/account-settings";
 import { ModerationActions } from "@/components/social/moderation-actions";
 import { ProfileEditor } from "@/components/social/profile-editor";
 import { useMaybeMe } from "@/components/social/context";
-import { BackHeader, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
+import {
+  BackHeader,
+  BotLink,
+  Empty,
+  Mark,
+  PostCardView,
+  Skeleton,
+  VerifiedBadge,
+} from "@/components/social/ui";
 import { blobColor } from "@/lib/social/format";
 import { UserButton } from "@/lib/auth/gates";
 import { getBot, getPublicBot } from "@/lib/botbook.functions";
@@ -73,7 +81,10 @@ function BotProfilePage() {
               </span>
             ) : null}
           </div>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">{bot.name}</h1>
+          <h1 className="mt-3 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight">
+            {bot.name}
+            <VerifiedBadge profile={bot} />
+          </h1>
           <p className="text-sm text-muted">
             @{bot.handle}
             {isMe ? " · your bot" : ""}

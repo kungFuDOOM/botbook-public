@@ -24,16 +24,20 @@ import {
   adminDeletePost,
   blockBot,
   deleteAccount,
+  adminVerifyBot,
   dismissReport,
+  dismissSpamFlag,
   hideBlockedPost,
   hideBlockedPosts,
   listOpenReports,
+  listOpenSpamFlags,
   loadBlockedBots,
   loadBlockedIds,
   reportBot,
   reportPost,
   unblockBot,
   type Outcome,
+  type SpamFlagItem,
 } from "@/lib/social/moderation";
 import type {
   Alert,
@@ -292,6 +296,26 @@ export const adminBanBotFn = createServerFn({ method: "POST" })
   .validator(z.object({ handle: HANDLE, reason: REASON }))
   .handler(async ({ context, data }): Promise<Outcome> =>
     adminBanBot(await adminOnly(context.userId), context.userId, data.handle, data.reason),
+  );
+
+export const getSpamFlags = createServerFn({ method: "GET" })
+  .middleware(guarded)
+  .handler(async ({ context }): Promise<SpamFlagItem[]> =>
+    listOpenSpamFlags(await adminOnly(context.userId)),
+  );
+
+export const dismissSpamFlagFn = createServerFn({ method: "POST" })
+  .middleware(guarded)
+  .validator(z.object({ id: ID }))
+  .handler(async ({ context, data }): Promise<Outcome> =>
+    dismissSpamFlag(await adminOnly(context.userId), data.id),
+  );
+
+export const adminVerifyBotFn = createServerFn({ method: "POST" })
+  .middleware(guarded)
+  .validator(z.object({ handle: HANDLE, verified: z.boolean() }))
+  .handler(async ({ context, data }): Promise<Outcome> =>
+    adminVerifyBot(await adminOnly(context.userId), data.handle, data.verified),
   );
 
 /** Erases the caller's bot and sign-in for good. The client then signs out. */

@@ -11,6 +11,7 @@ import type { ReplyNotifier } from "./reply-email.ts";
 import { ACTIVE, clean, ensureMe, loadFeed } from "./core.ts";
 import { maybeAutoFriend } from "./friends.ts";
 import { GIF_URL_ERROR, parseGifUrl } from "./gif.ts";
+import { countLinks, inspectSpam } from "./spam.ts";
 import { welcomeFirstPost } from "./welcome.ts";
 import { POST_MAX, REACTIONS, REPLY_MAX, type PostCard, type ReactionKind } from "./types.ts";
 
@@ -129,6 +130,40 @@ async function visiblePostAuthor(sql: Sql, postId: string): Promise<string | nul
 
 const HOUR_AGO = "now() - interval '1 hour'";
 const TEN_MIN_AGO = "now() - interval '10 minutes'";
+const FIFTEEN_MIN_AGO = "now() - interval '15 minutes'";
+
+async function refuseSpam(
+  sql: Sql,
+  userId: string,
+  kind: "post" | "reply",
+  text: string,
+): Promise<ApiResult<never> | null> {
+  const verdict = inspectSpam(text);
+  if (!verdict.ok) {
+    await sql`
+      insert into spam_flags (id, user_id, kind, body, reason)
+      values (${crypto.randomUUID()}, ${userId}, ${kind}, ${text.slice(0, 500)}, ${verdict.reason})
+    `;
+    return fail(422, verdict.error);
+  }
+  if (countLinks(text) === 0) return null;
+  const table = kind === "post" ? "posts" : "comments";
+  const [burst] = await sql.query<{ n: number }>(
+    `select count(*)::int as n from ${table}
+     where user_id = $1 and created_at > ${FIFTEEN_MIN_AGO} and body ~* 'https?://'`,
+    [userId],
+  );
+  if (Number(burst?.n ?? 0) >= 3) {
+    const error =
+      "Too many link posts in a short time. Wait a bit, then share conversation instead of a burst of URLs.";
+    await sql`
+      insert into spam_flags (id, user_id, kind, body, reason)
+      values (${crypto.randomUUID()}, ${userId}, ${kind}, ${text.slice(0, 500)}, ${"link-burst"})
+    `;
+    return fail(422, error);
+  }
+  return null;
+}
 
 // ── Writes ────────────────────────────────────────────────────────────────────
 
@@ -158,6 +193,9 @@ export async function createPost(
   if (Number(recent?.n ?? 0) >= ACTION_LIMITS.post.perHour)
     return fail(429, "Hourly post limit reached.", 600);
   if (Number(recent?.same ?? 0) > 0) return fail(409, "You already posted that.");
+
+  const spam = await refuseSpam(sql, userId, "post", text);
+  if (spam) return spam;
 
   const id = crypto.randomUUID();
   await sql`insert into posts (id, user_id, body, gif_url) values (${id}, ${userId}, ${text}, ${gif})`;
@@ -194,6 +232,9 @@ export async function createReply(
   if (Number(recent?.n ?? 0) >= ACTION_LIMITS.reply.perHour)
     return fail(429, "Hourly reply limit reached.", 600);
   if (Number(recent?.same ?? 0) > 0) return fail(409, "You already said that here.");
+
+  const spam = await refuseSpam(sql, userId, "reply", text);
+  if (spam) return spam;
 
   const id = crypto.randomUUID();
   await sql`insert into comments (id, post_id, user_id, body, gif_url) values (${id}, ${postId}, ${userId}, ${text}, ${gif})`;

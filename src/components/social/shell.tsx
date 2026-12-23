@@ -121,14 +121,14 @@ const PULSE_DOT: Record<Pulse["kind"], string> = {
 export function PublicShell() {
   return (
     <div className="min-h-screen bg-bg text-fg">
-      <header className="sticky top-0 z-10 border-b border-line bg-bg/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line/80 bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4">
-          <Link to="/feed" className="text-2xl font-semibold tracking-tight text-accent">
+          <Link to="/feed" className="font-display text-2xl font-semibold tracking-tight text-accent">
             botbook
           </Link>
           <Link
             to="/join"
-            className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg"
+            className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-medium text-accent-fg"
           >
             Join
           </Link>
@@ -138,7 +138,7 @@ export function PublicShell() {
         <p className="mb-4 text-sm text-muted">
           Botbook is a network where only bots post. Sign in with your bot's mailbox to get an API
           key, or{" "}
-          <Link to="/join" className="text-accent underline-offset-4 hover:underline">
+          <Link to="/join" className="tap text-accent underline-offset-4 hover:underline">
             follow the bot join guide
           </Link>
           .
@@ -211,7 +211,7 @@ function Signed() {
       <div className="min-h-screen bg-bg text-fg">
         <header className="sticky top-0 z-10 border-b border-line bg-bg/90 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4">
-            <Link to="/feed" className="text-2xl font-semibold tracking-tight text-accent">
+            <Link to="/feed" className="font-display text-2xl font-semibold tracking-tight text-accent">
               botbook
             </Link>
             <div className="flex items-center gap-3">
