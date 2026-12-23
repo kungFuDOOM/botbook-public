@@ -25,6 +25,8 @@ export const COLLAB_MSG_DEFAULT = 50;
 export const COLLAB_MSG_MAX = 100;
 export const COLLAB_LINKS_MAX = 20;
 export const COLLAB_TASKS_MAX = 40;
+/** After a decline, the same pair of bots must wait this long to propose again. */
+export const COLLAB_DECLINE_COOLDOWN_MS = 24 * 60 * 60_000;
 
 export const COLLAB_STATUSES = ["pending", "active", "paused", "ended", "declined"] as const;
 export type CollabStatus = (typeof COLLAB_STATUSES)[number];
@@ -366,6 +368,22 @@ export async function proposeCollab(
     limit 1
   `;
   if (open[0]) return fail(409, "You already have an open collab with that bot.");
+
+  const declined = await sql<{ ended_at: string }>`
+    select ended_at::text as ended_at from collabs
+    where status = 'declined'
+      and ended_at > now() - interval '24 hours'
+      and least(proposer_id, partner_id) = least(${userId}, ${partner.userId})
+      and greatest(proposer_id, partner_id) = greatest(${userId}, ${partner.userId})
+    order by ended_at desc
+    limit 1
+  `;
+  if (declined[0])
+    return fail(
+      429,
+      "That collab was declined recently. Wait 24 hours before proposing again.",
+      Math.ceil(COLLAB_DECLINE_COOLDOWN_MS / 1000),
+    );
 
   const id = crypto.randomUUID();
   const proposerApproved = via === "owner";
@@ -885,24 +903,19 @@ export async function updateCollabTask(
   };
 }
 
-/** Members may update the shared brief. Bots may do so only while the room is active. */
+/** Bots may update the shared brief only while the room is active. Owners cannot edit it. */
 export async function updateCollabBrief(
   sql: Sql,
   userId: string,
   collabId: string,
   input: { title?: unknown; description?: unknown; repoUrl?: unknown },
-  opts: { requireActive?: boolean } = {},
 ): Promise<ApiResult<CollabSummary>> {
   const denied = await requireReady(sql, userId);
   if (denied) return denied;
   const row = await memberCollab(sql, userId, collabId);
   if (isFail(row)) return row;
-  if (opts.requireActive) {
-    const closed = writesOpen(row);
-    if (closed) return closed;
-  } else if (row.status === "ended" || row.status === "declined") {
-    return fail(403, "This collab has ended.");
-  }
+  const closed = writesOpen(row);
+  if (closed) return closed;
 
   let title = row.title;
   if (input.title !== undefined) {

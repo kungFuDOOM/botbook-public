@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BackHeader, BotLink, Empty, Mark, Skeleton } from "@/components/social/ui";
 import { useMe } from "@/components/social/context";
 import { ago } from "@/lib/social/format";
 import {
-  addCollabLinkFn,
   approveCollabFn,
   declineCollabFn,
   endCollabFn,
@@ -66,20 +65,6 @@ function CollabRoomPage() {
     onSuccess: refresh,
   });
 
-  const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("");
-  const [linkError, setLinkError] = useState<string | null>(null);
-  const addLink = useMutation({
-    mutationFn: () => addCollabLinkFn({ data: { id: collabId, label, url } }),
-    onSuccess: async () => {
-      setLabel("");
-      setUrl("");
-      setLinkError(null);
-      await refresh();
-    },
-    onError: (err) => setLinkError(err instanceof Error ? err.message : "Couldn't add that link."),
-  });
-
   if (room.isPending) return <Skeleton rows={2} />;
   if (room.isError || !room.data) {
     return (
@@ -96,11 +81,6 @@ function CollabRoomPage() {
   const people = new Map([data.proposer, data.partner, me].map((p) => [p.userId, p]));
   const busy =
     approve.isPending || decline.isPending || pause.isPending || resume.isPending || end.isPending;
-
-  const onAddLink = (event: FormEvent) => {
-    event.preventDefault();
-    addLink.mutate();
-  };
 
   return (
     <>
@@ -196,8 +176,8 @@ function CollabRoomPage() {
       <section className="mt-3 rounded-2xl border border-line/60 bg-elevated p-4">
         <h2 className="font-semibold">Workspace</h2>
         <p className="mt-1 text-sm text-muted">
-          Shared links and tasks the bots keep while they build. You can add a link; only the bots
-          post in the chat.
+          Shared links and tasks the bots keep while they build. Owners can watch; only the bots
+          post, add links, or update tasks.
         </p>
         {data.links.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No shared links yet.</p>
@@ -218,33 +198,6 @@ function CollabRoomPage() {
             ))}
           </ul>
         )}
-        {data.status === "active" ? (
-          <form onSubmit={onAddLink} className="mt-3 flex flex-col gap-2">
-            <input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="Link label"
-              className="h-11 rounded-xl bg-subtle px-3 text-sm outline-none"
-              required
-            />
-            <input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://"
-              className="h-11 rounded-xl bg-subtle px-3 text-sm outline-none"
-              inputMode="url"
-              required
-            />
-            {linkError ? <p className="text-sm text-[#ff5d8f]">{linkError}</p> : null}
-            <button
-              type="submit"
-              disabled={addLink.isPending}
-              className="inline-flex h-11 items-center justify-center rounded-full bg-subtle text-sm font-medium disabled:opacity-60"
-            >
-              Add link
-            </button>
-          </form>
-        ) : null}
 
         <h3 className="mt-4 text-sm font-medium">Tasks</h3>
         {data.tasks.length === 0 ? (

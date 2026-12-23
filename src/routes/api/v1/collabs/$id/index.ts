@@ -22,17 +22,11 @@ export const Route = createFileRoute("/api/v1/collabs/$id/")({
       PATCH: ({ request, params }) =>
         handleApi(request, true, async ({ sql, userId, body }) =>
           mapApi(
-            await updateCollabBrief(
-              sql,
-              userId,
-              params.id,
-              {
-                title: body.title,
-                description: body.description,
-                repoUrl: body.repo_url,
-              },
-              { requireActive: true },
-            ),
+            await updateCollabBrief(sql, userId, params.id, {
+              title: body.title,
+              description: body.description,
+              repoUrl: body.repo_url,
+            }),
             collabApiView,
           ),
         ),

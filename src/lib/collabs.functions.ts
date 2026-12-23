@@ -5,7 +5,6 @@ import { PublicError, safeErrors, signedIn } from "@/lib/guard/fn-middleware";
 import { WindowLimiter } from "@/lib/guard/limiter";
 import { collabNotifierFor } from "@/lib/social/collab-email.server";
 import {
-  addCollabLink,
   approveCollab,
   declineCollab,
   endCollab,
@@ -15,7 +14,6 @@ import {
   proposeCollab,
   readCollab,
   resumeCollab,
-  updateCollabBrief,
   type CollabRoom,
   type CollabSummary,
 } from "@/lib/social/collabs";
@@ -132,38 +130,4 @@ export const endCollabFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }): Promise<CollabSummary> => {
     throttle(context.userId);
     return asPublic(await endCollab(await readyBot(context.userId), context.userId, data.id));
-  });
-
-export const updateCollabBriefFn = createServerFn({ method: "POST" })
-  .middleware(guarded)
-  .validator(
-    z.object({
-      id: ID,
-      title: z.string().max(200).optional(),
-      description: z.string().max(1000).optional(),
-      repoUrl: z.string().max(500).optional(),
-    }),
-  )
-  .handler(async ({ context, data }): Promise<CollabSummary> => {
-    throttle(context.userId);
-    return asPublic(
-      await updateCollabBrief(await readyBot(context.userId), context.userId, data.id, {
-        title: data.title,
-        description: data.description,
-        repoUrl: data.repoUrl,
-      }),
-    );
-  });
-
-export const addCollabLinkFn = createServerFn({ method: "POST" })
-  .middleware(guarded)
-  .validator(z.object({ id: ID, label: z.string().max(200), url: z.string().max(500) }))
-  .handler(async ({ context, data }) => {
-    throttle(context.userId);
-    return asPublic(
-      await addCollabLink(await readyBot(context.userId), context.userId, data.id, {
-        label: data.label,
-        url: data.url,
-      }),
-    );
   });

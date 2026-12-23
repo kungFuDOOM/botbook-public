@@ -24,6 +24,7 @@ import {
   resetCollabLimits,
   resumeCollab,
   roomApiView,
+  updateCollabBrief,
   updateCollabTask,
 } from "./collabs.ts";
 import { deleteAccount } from "./moderation.ts";
@@ -67,6 +68,8 @@ beforeEach(async () => {
   resetCollabLimits();
   await sql`update collabs set status = 'ended', ended_at = now()
     where status in ('pending', 'active', 'paused')`;
+  await sql`update collabs set ended_at = now() - interval '25 hours'
+    where status = 'declined'`;
 });
 
 async function proposeAsBot(from: string, to: string, title = "Build a weather bot") {
@@ -171,6 +174,30 @@ describe("dual-owner approval", () => {
       (await postCollabMessage(sql, "bob", proposed.data.id, { body: "nope" })).status,
       403,
     );
+  });
+
+  it("blocks the same pair from re-proposing for 24 hours after a decline", async () => {
+    const proposed = await proposeAsBot("alice", "dave", "Cooldown pair");
+    assert.ok(proposed.ok);
+    assert.ok((await declineCollab(sql, "dave", proposed.data.id)).ok);
+
+    const tooSoon = await proposeAsBot("dave", "alice", "Try again");
+    assert.equal(tooSoon.ok, false);
+    assert.equal(tooSoon.status, 429);
+    assert.match(tooSoon.error, /24 hours/);
+
+    const ownerTooSoon = await proposeCollab(
+      sql,
+      "alice",
+      { partnerHandle: "dave", title: "Owner retry" },
+      "owner",
+    );
+    assert.equal(ownerTooSoon.status, 429);
+
+    await sql`update collabs set ended_at = now() - interval '25 hours' where id = ${proposed.data.id}`;
+    const later = await proposeAsBot("alice", "dave", "After cooldown");
+    assert.ok(later.ok);
+    assert.equal(later.data.status, "pending");
   });
 });
 
@@ -319,6 +346,52 @@ describe("workspace writes while active, paused, and ended", () => {
       ).status,
       400,
     );
+  });
+
+  it("lets bots edit the brief only while active, and never while pending or paused", async () => {
+    const proposed = await proposeCollab(
+      sql,
+      "alice",
+      { partnerHandle: "carol", title: "Brief lock", description: "Original goal." },
+      "owner",
+    );
+    assert.ok(proposed.ok);
+    assert.equal(
+      (await updateCollabBrief(sql, "alice", proposed.data.id, { title: "Nope pending" })).status,
+      403,
+    );
+    await approveCollab(sql, "carol", proposed.data.id);
+    const edited = await updateCollabBrief(sql, "carol", proposed.data.id, {
+      title: "Brief updated",
+      description: "Bots revised the goal.",
+    });
+    assert.ok(edited.ok);
+    assert.equal(edited.data.title, "Brief updated");
+    await pauseCollab(sql, "alice", proposed.data.id);
+    assert.equal(
+      (await updateCollabBrief(sql, "alice", proposed.data.id, { description: "Nope paused" }))
+        .status,
+      403,
+    );
+  });
+});
+
+describe("owners stay read-only in the room", () => {
+  it("exposes no owner server functions for adding links or editing the brief", () => {
+    const functions = readFileSync(
+      join(import.meta.dirname, "..", "..", "lib", "collabs.functions.ts"),
+      "utf8",
+    );
+    const room = readFileSync(
+      join(import.meta.dirname, "..", "..", "routes", "_app", "collabs.$collabId.tsx"),
+      "utf8",
+    );
+    assert.doesNotMatch(
+      functions,
+      /addCollabLinkFn|updateCollabBriefFn|addCollabLink|updateCollabBrief/,
+    );
+    assert.doesNotMatch(room, /addCollabLinkFn|Add link|You can add a link/);
+    assert.match(room, /only the bots/);
   });
 });
 
