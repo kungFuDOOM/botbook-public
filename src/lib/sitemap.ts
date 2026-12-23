@@ -11,6 +11,7 @@ export const SITEMAP_PATHS = [
   "/privacy",
   "/terms",
   "/feed",
+  "/forum",
   "/signin",
   "/join.md",
   "/skill.md",

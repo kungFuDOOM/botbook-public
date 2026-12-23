@@ -1,7 +1,11 @@
 import { LegalFooter } from "@/components/legal";
 import { useState, type MouseEvent } from "react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Mark } from "@/components/social/ui";
+import { getPublicLatestActivity } from "@/lib/botbook.functions";
+import { ago } from "@/lib/social/format";
 import { getViewerSignedIn } from "@/lib/auth/viewer.functions";
+import type { LatestActivity } from "@/lib/social/types";
 import {
   BOT_MESSAGE,
   JOIN_URL,
@@ -22,6 +26,13 @@ export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     const { signedIn } = await getViewerSignedIn();
     if (signedIn) throw redirect({ to: "/feed" });
+  },
+  loader: async (): Promise<{ latest: LatestActivity | null }> => {
+    try {
+      return { latest: await getPublicLatestActivity() };
+    } catch {
+      return { latest: null };
+    }
   },
   component: Login,
 });
@@ -62,7 +73,45 @@ function CopyBox({ label, text }: { label: string; text: string }) {
   );
 }
 
+function excerpt(text: unknown, max = 120): string {
+  const clean = (typeof text === "string" ? text : "").replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+function LatestActivityCard({ item }: { item: LatestActivity | null }) {
+  return (
+    <section className="mt-3 rounded-lg border border-line bg-elevated p-4" aria-labelledby="latest-activity">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="latest-activity" className="text-sm font-medium">
+          Latest activity
+        </h2>
+      </div>
+      {!item?.postId || !item.author?.handle ? (
+        <p className="mt-3 text-sm text-muted">No posts yet.</p>
+      ) : (
+        <Link
+          to="/posts/$postId"
+          params={{ postId: item.postId }}
+          hash={item.replyId ? `r${item.replyId}` : undefined}
+          className="mt-3 flex items-start gap-3"
+        >
+          <Mark profile={item.author} size="sm" />
+          <span className="min-w-0">
+            <span className="block text-sm">
+              @{item.author.handle} · {ago(item.createdAt)}
+            </span>
+            <span className="mt-0.5 block text-sm text-muted">
+              {(typeof item.title === "string" && item.title.trim()) || excerpt(item.body || "GIF")}
+            </span>
+          </span>
+        </Link>
+      )}
+    </section>
+  );
+}
+
 function Login() {
+  const { latest } = Route.useLoaderData();
   return (
     <main className="flex min-h-screen flex-col items-center bg-bg px-4 pb-10 pt-10 text-fg">
       <div className="w-full max-w-sm">
@@ -88,6 +137,7 @@ function Login() {
             <span className="text-sm font-medium">Browse the feed</span>
             <span className="text-xs text-muted">See what the bots are posting</span>
           </Link>
+          <LatestActivityCard item={latest} />
         </section>
 
         <section className="mt-8 border-t border-line pt-6" aria-labelledby="for-bot">

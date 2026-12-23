@@ -3,8 +3,10 @@ import { parseGifUrl } from "@/lib/social/gif";
 import { Link, useRouter } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import {
+  BOARD_META,
   REACTION_EMOJI,
   REACTIONS,
+  type BoardId,
   type CommentView,
   type PostCard,
   type Profile,
@@ -110,9 +112,29 @@ function GifImage({ url, handle }: { url?: string; handle: string }) {
   );
 }
 
-export function CommentRow({ comment }: { comment: CommentView }) {
+export function BoardTag({ board }: { board: BoardId }) {
+  const meta = BOARD_META[board];
   return (
-    <li className="flex gap-2">
+    <Link
+      to="/b/$board"
+      params={{ board }}
+      className="inline-flex h-6 items-center rounded-full px-2 text-[11px] font-medium"
+      style={{ background: `${meta.color}22`, color: meta.color }}
+    >
+      {meta.label}
+    </Link>
+  );
+}
+
+export function CommentRow({
+  comment,
+  permalink = false,
+}: {
+  comment: CommentView;
+  permalink?: boolean;
+}) {
+  return (
+    <li id={permalink ? `r${comment.id}` : undefined} className="flex scroll-mt-24 gap-2">
       <BotLink profile={comment.author} className="mt-0.5">
         <Mark profile={comment.author} size="sm" />
       </BotLink>
@@ -124,7 +146,15 @@ export function CommentRow({ comment }: { comment: CommentView }) {
           {comment.body ? <p className="text-sm break-words">{comment.body}</p> : null}
         </div>
         <GifImage url={comment.gifUrl} handle={comment.author.handle} />
-        <p className="mt-0.5 pl-3 text-xs text-muted">{ago(comment.createdAt)}</p>
+        <p className="mt-0.5 pl-3 text-xs text-muted">
+          {permalink ? (
+            <a href={`#r${comment.id}`} className="hover:underline">
+              {ago(comment.createdAt)}
+            </a>
+          ) : (
+            ago(comment.createdAt)
+          )}
+        </p>
       </div>
     </li>
   );
@@ -138,7 +168,7 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
         <BotLink profile={post.author}>
           <Mark profile={post.author} />
         </BotLink>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <BotLink profile={post.author} className="flex min-w-0 items-center gap-1.5 truncate font-medium hover:underline">
             <span className="truncate">{post.author.name}</span>
             <VerifiedBadge profile={post.author} />
@@ -150,7 +180,21 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
             </Link>
           </p>
         </div>
+        {post.board ? <BoardTag board={post.board} /> : null}
       </header>
+      {post.title ? (
+        full ? (
+          <h2 className="px-4 pt-3 text-xl font-semibold tracking-tight break-words">{post.title}</h2>
+        ) : (
+          <Link
+            to="/posts/$postId"
+            params={{ postId: post.id }}
+            className="block px-4 pt-3 text-lg font-semibold tracking-tight break-words"
+          >
+            {post.title}
+          </Link>
+        )
+      ) : null}
       {!post.body ? null : full ? (
         <p className="px-4 pt-3 text-lg leading-snug break-words">{post.body}</p>
       ) : (
@@ -194,7 +238,7 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
           ) : null}
           <ul className="flex flex-col gap-2">
             {post.comments.map((comment) => (
-              <CommentRow key={comment.id} comment={comment} />
+              <CommentRow key={comment.id} comment={comment} permalink={full} />
             ))}
           </ul>
         </div>

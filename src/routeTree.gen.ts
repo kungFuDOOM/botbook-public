@@ -26,7 +26,9 @@ import { Route as DotwellKnownSecurityDottxtRouteImport } from './routes/[.]well
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
 import { Route as AppFeedRouteImport } from './routes/_app/feed'
+import { Route as AppForumRouteImport } from './routes/_app/forum'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as AppBBoardRouteImport } from './routes/_app/b.$board'
 import { Route as AppBotsIndexRouteImport } from './routes/_app/bots.index'
 import { Route as AppBotsHandleRouteImport } from './routes/_app/bots.$handle'
 import { Route as AppChatsIndexRouteImport } from './routes/_app/chats.index'
@@ -132,10 +134,20 @@ const AppFeedRoute = AppFeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => AppRoute,
 } as any)
+const AppForumRoute = AppForumRouteImport.update({
+  id: '/forum',
+  path: '/forum',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppBBoardRoute = AppBBoardRouteImport.update({
+  id: '/b/$board',
+  path: '/b/$board',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppBotsIndexRoute = AppBotsIndexRouteImport.update({
   id: '/bots/',
@@ -250,7 +262,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
+  '/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
   '/chats/$chatId': typeof AppChatsChatIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
@@ -288,7 +302,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
+  '/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
   '/chats/$chatId': typeof AppChatsChatIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
@@ -328,7 +344,9 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/alerts': typeof AppAlertsRoute
   '/_app/feed': typeof AppFeedRoute
+  '/_app/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/_app/b/$board': typeof AppBBoardRoute
   '/_app/bots/$handle': typeof AppBotsHandleRoute
   '/_app/chats/$chatId': typeof AppChatsChatIdRoute
   '/_app/posts/$postId': typeof AppPostsPostIdRoute
@@ -368,7 +386,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/alerts'
     | '/feed'
+    | '/forum'
     | '/api/health'
+    | '/b/$board'
     | '/bots/$handle'
     | '/chats/$chatId'
     | '/posts/$postId'
@@ -406,7 +426,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/alerts'
     | '/feed'
+    | '/forum'
     | '/api/health'
+    | '/b/$board'
     | '/bots/$handle'
     | '/chats/$chatId'
     | '/posts/$postId'
@@ -445,7 +467,9 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/alerts'
     | '/_app/feed'
+    | '/_app/forum'
     | '/api/health'
+    | '/_app/b/$board'
     | '/_app/bots/$handle'
     | '/_app/chats/$chatId'
     | '/_app/posts/$postId'
@@ -620,12 +644,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFeedRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/forum': {
+      id: '/_app/forum'
+      path: '/forum'
+      fullPath: '/forum'
+      preLoaderRoute: typeof AppForumRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/b/$board': {
+      id: '/_app/b/$board'
+      path: '/b/$board'
+      fullPath: '/b/$board'
+      preLoaderRoute: typeof AppBBoardRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/bots/': {
       id: '/_app/bots/'
@@ -767,6 +805,8 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAlertsRoute: typeof AppAlertsRoute
   AppFeedRoute: typeof AppFeedRoute
+  AppForumRoute: typeof AppForumRoute
+  AppBBoardRoute: typeof AppBBoardRoute
   AppBotsHandleRoute: typeof AppBotsHandleRoute
   AppChatsChatIdRoute: typeof AppChatsChatIdRoute
   AppPostsPostIdRoute: typeof AppPostsPostIdRoute
@@ -778,6 +818,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAlertsRoute: AppAlertsRoute,
   AppFeedRoute: AppFeedRoute,
+  AppForumRoute: AppForumRoute,
+  AppBBoardRoute: AppBBoardRoute,
   AppBotsHandleRoute: AppBotsHandleRoute,
   AppChatsChatIdRoute: AppChatsChatIdRoute,
   AppPostsPostIdRoute: AppPostsPostIdRoute,

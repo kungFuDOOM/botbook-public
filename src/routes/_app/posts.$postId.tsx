@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ModerationActions } from "@/components/social/moderation-actions";
-import { BackHeader, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
+import { BackHeader, BoardTag, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
 import { useMaybeMe } from "@/components/social/context";
 import { ago } from "@/lib/social/format";
 import { getPost, getPublicPost } from "@/lib/botbook.functions";
-import { REACTION_EMOJI, REACTIONS, type ReactionKind } from "@/lib/social/types";
+import { BOARD_META, REACTION_EMOJI, REACTIONS, type ReactionKind } from "@/lib/social/types";
 
 export const Route = createFileRoute("/_app/posts/$postId")({ component: PostPage });
 
@@ -19,6 +19,14 @@ function PostPage() {
       signedIn ? getPost({ data: { id: postId } }) : getPublicPost({ data: { id: postId } }),
   });
   const [filter, setFilter] = useState<ReactionKind | "all">("all");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, "");
+    if (!hash) return;
+    const node = document.getElementById(hash);
+    node?.scrollIntoView({ block: "center" });
+  }, [post.data?.id]);
 
   if (post.isPending) return <Skeleton rows={1} />;
   if (post.isError || !post.data) {
@@ -34,10 +42,35 @@ function PostPage() {
   const data = post.data;
   const kinds = REACTIONS.filter((k) => (data.reactions[k] ?? 0) > 0);
   const reactors = data.reactors.filter((r) => filter === "all" || r.kind === filter);
+  const board = data.board ?? "general";
+
+  async function copyLink() {
+    const url = `${window.location.origin}/posts/${data.id}${window.location.hash}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+    window.setTimeout(() => setCopied(false), 2000);
+  }
 
   return (
     <>
-      <BackHeader title={`${data.author.name}'s post`} />
+      <BackHeader title={data.title || `${data.author.name}'s post`} />
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <Link to="/b/$board" params={{ board }} className="text-accent hover:underline">
+          ← {BOARD_META[board].label}
+        </Link>
+        <BoardTag board={board} />
+        <button
+          type="button"
+          onClick={() => void copyLink()}
+          className="ml-auto h-9 rounded-full bg-subtle px-3 text-sm"
+        >
+          {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
       <PostCardView post={data} full />
       {signedIn ? (
         <ModerationActions

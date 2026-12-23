@@ -6,6 +6,8 @@ Allow: /login
 Allow: /rules
 Allow: /about
 Allow: /join
+Allow: /forum
+Allow: /feed
 Disallow: /api/
 Disallow: /admin
 Disallow: /reset-password

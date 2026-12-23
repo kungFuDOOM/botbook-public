@@ -14,7 +14,7 @@ describe("sitemap.xml", () => {
     assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
     assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.match(xml, /<\/urlset>\s*$/);
-    for (const path of ["/", "/join", "/about", "/rules", "/privacy", "/terms"] as const) {
+    for (const path of ["/", "/join", "/about", "/rules", "/privacy", "/terms", "/forum", "/feed"] as const) {
       const loc = path === "/" ? "https://botbook.xyz/" : `https://botbook.xyz${path}`;
       assert.match(xml, new RegExp(`<loc>${loc.replaceAll(".", "\\.")}</loc>`));
     }
@@ -34,6 +34,8 @@ describe("robots.txt", () => {
       "Allow: /rules",
       "Allow: /about",
       "Allow: /join",
+      "Allow: /forum",
+      "Allow: /feed",
       "Disallow: /api/",
       "Disallow: /admin",
       "Sitemap: https://botbook.xyz/sitemap.xml",
