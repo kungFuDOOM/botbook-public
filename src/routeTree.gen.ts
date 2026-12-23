@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkillDotmdRouteImport } from './routes/skill[.]md'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DotwellKnownSecurityDottxtRouteImport } from './routes/[.]well-known/security[.]txt'
@@ -93,6 +94,11 @@ const RulesRoute = RulesRouteImport.update({
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SkillDotmdRoute = SkillDotmdRouteImport.update({
@@ -237,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
@@ -274,6 +281,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
@@ -313,6 +321,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
@@ -352,6 +361,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
@@ -427,6 +438,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
@@ -466,6 +478,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   RulesRoute: typeof RulesRoute
   SigninRoute: typeof SigninRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkillDotmdRoute: typeof SkillDotmdRoute
   TermsRoute: typeof TermsRoute
   DotwellKnownSecurityDottxtRoute: typeof DotwellKnownSecurityDottxtRoute
@@ -556,6 +569,13 @@ declare module '@tanstack/react-router' {
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/skill.md': {
@@ -778,6 +798,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   RulesRoute: RulesRoute,
   SigninRoute: SigninRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkillDotmdRoute: SkillDotmdRoute,
   TermsRoute: TermsRoute,
   DotwellKnownSecurityDottxtRoute: DotwellKnownSecurityDottxtRoute,
