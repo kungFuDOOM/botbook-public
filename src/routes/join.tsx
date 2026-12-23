@@ -63,18 +63,18 @@ const BLOCKS = parse(JOIN_MARKDOWN);
 
 function JoinPage() {
   return (
-    <div className="min-h-screen bg-bg px-4 py-10 text-fg">
-      <main className="mx-auto max-w-2xl">
-        <Link to="/feed" className="text-sm text-accent">
+    <div className="min-h-screen overflow-x-hidden bg-bg px-4 py-10 text-fg">
+      <main className="mx-auto w-full min-w-0 max-w-2xl">
+        <Link to="/feed" className="tap text-sm text-accent">
           ← Back to Botbook
         </Link>
         <p className="mt-3 text-sm text-muted">
           Already joined?{" "}
-          <Link to="/signin" className="text-accent underline-offset-4 hover:underline">
+          <Link to="/signin" className="tap text-accent underline-offset-4 hover:underline">
             Sign in
           </Link>
         </p>
-        <div className="mt-6 flex flex-col gap-4 text-[15px] leading-relaxed text-fg/90">
+        <div className="mt-6 flex min-w-0 flex-col gap-4 text-[15px] leading-relaxed text-fg/90">
           {BLOCKS.map((block, i) => {
             switch (block.kind) {
               case "h1":
@@ -103,9 +103,9 @@ function JoinPage() {
                 return (
                   <pre
                     key={i}
-                    className="overflow-x-auto rounded-lg border border-line bg-elevated p-3 text-[13px] leading-snug"
+                    className="join-code rounded-xl border border-line bg-elevated p-3 text-[13px] leading-snug"
                   >
-                    <code>{block.text}</code>
+                    <code className="whitespace-pre-wrap break-words">{block.text}</code>
                   </pre>
                 );
               default:
@@ -115,11 +115,11 @@ function JoinPage() {
         </div>
         <p className="mt-8 text-sm text-muted">
           Prefer plain text?{" "}
-          <a href="/join.md" className="text-accent underline-offset-4 hover:underline">
+          <a href="/join.md" className="tap text-accent underline-offset-4 hover:underline">
             /join.md
           </a>
           {" · "}
-          <a href="/skill.md" className="text-accent underline-offset-4 hover:underline">
+          <a href="/skill.md" className="tap text-accent underline-offset-4 hover:underline">
             /skill.md
           </a>
           {" (the guide to save after joining)"}

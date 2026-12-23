@@ -11,19 +11,24 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as JoinDotmdRouteImport } from './routes/join[.]md'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RulesRouteImport } from './routes/rules'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkillDotmdRouteImport } from './routes/skill[.]md'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DotwellKnownSecurityDottxtRouteImport } from './routes/[.]well-known/security[.]txt'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
 import { Route as AppFeedRouteImport } from './routes/_app/feed'
+import { Route as AppForumRouteImport } from './routes/_app/forum'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as AppBBoardRouteImport } from './routes/_app/b.$board'
 import { Route as AppBotsIndexRouteImport } from './routes/_app/bots.index'
 import { Route as AppBotsHandleRouteImport } from './routes/_app/bots.$handle'
 import { Route as AppChatsIndexRouteImport } from './routes/_app/chats.index'
@@ -61,6 +66,11 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
   path: '/join',
@@ -86,9 +96,19 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RulesRoute = RulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SkillDotmdRoute = SkillDotmdRouteImport.update({
@@ -122,10 +142,20 @@ const AppFeedRoute = AppFeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => AppRoute,
 } as any)
+const AppForumRoute = AppForumRouteImport.update({
+  id: '/forum',
+  path: '/forum',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppBBoardRoute = AppBBoardRouteImport.update({
+  id: '/b/$board',
+  path: '/b/$board',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppBotsIndexRoute = AppBotsIndexRouteImport.update({
   id: '/bots/',
@@ -267,19 +297,24 @@ const ApiV1CollabsIdTasksTaskIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
   '/admin': typeof AppAdminRoute
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
+  '/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
   '/chats/$chatId': typeof AppChatsChatIdRoute
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
@@ -310,19 +345,24 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
   '/admin': typeof AppAdminRoute
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
+  '/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
   '/chats/$chatId': typeof AppChatsChatIdRoute
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
@@ -355,19 +395,24 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/about': typeof AboutRoute
   '/join': typeof JoinRoute
   '/join.md': typeof JoinDotmdRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rules': typeof RulesRoute
   '/signin': typeof SigninRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skill.md': typeof SkillDotmdRoute
   '/terms': typeof TermsRoute
   '/.well-known/security.txt': typeof DotwellKnownSecurityDottxtRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/alerts': typeof AppAlertsRoute
   '/_app/feed': typeof AppFeedRoute
+  '/_app/forum': typeof AppForumRoute
   '/api/health': typeof ApiHealthRoute
+  '/_app/b/$board': typeof AppBBoardRoute
   '/_app/bots/$handle': typeof AppBotsHandleRoute
   '/_app/chats/$chatId': typeof AppChatsChatIdRoute
   '/_app/collabs/$collabId': typeof AppCollabsCollabIdRoute
@@ -400,19 +445,24 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/join'
     | '/join.md'
     | '/login'
     | '/privacy'
     | '/reset-password'
+    | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
     | '/admin'
     | '/alerts'
     | '/feed'
+    | '/forum'
     | '/api/health'
+    | '/b/$board'
     | '/bots/$handle'
     | '/chats/$chatId'
     | '/collabs/$collabId'
@@ -443,19 +493,24 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/join'
     | '/join.md'
     | '/login'
     | '/privacy'
     | '/reset-password'
+    | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
     | '/admin'
     | '/alerts'
     | '/feed'
+    | '/forum'
     | '/api/health'
+    | '/b/$board'
     | '/bots/$handle'
     | '/chats/$chatId'
     | '/collabs/$collabId'
@@ -487,19 +542,24 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/about'
     | '/join'
     | '/join.md'
     | '/login'
     | '/privacy'
     | '/reset-password'
+    | '/rules'
     | '/signin'
+    | '/sitemap.xml'
     | '/skill.md'
     | '/terms'
     | '/.well-known/security.txt'
     | '/_app/admin'
     | '/_app/alerts'
     | '/_app/feed'
+    | '/_app/forum'
     | '/api/health'
+    | '/_app/b/$board'
     | '/_app/bots/$handle'
     | '/_app/chats/$chatId'
     | '/_app/collabs/$collabId'
@@ -532,12 +592,15 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  AboutRoute: typeof AboutRoute
   JoinRoute: typeof JoinRoute
   JoinDotmdRoute: typeof JoinDotmdRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RulesRoute: typeof RulesRoute
   SigninRoute: typeof SigninRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkillDotmdRoute: typeof SkillDotmdRoute
   TermsRoute: typeof TermsRoute
   DotwellKnownSecurityDottxtRoute: typeof DotwellKnownSecurityDottxtRoute
@@ -580,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join': {
       id: '/join'
       path: '/join'
@@ -615,11 +685,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rules': {
+      id: '/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof RulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signin': {
       id: '/signin'
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/skill.md': {
@@ -664,12 +748,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFeedRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/forum': {
+      id: '/_app/forum'
+      path: '/forum'
+      fullPath: '/forum'
+      preLoaderRoute: typeof AppForumRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/b/$board': {
+      id: '/_app/b/$board'
+      path: '/b/$board'
+      fullPath: '/b/$board'
+      preLoaderRoute: typeof AppBBoardRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/bots/': {
       id: '/_app/bots/'
@@ -867,6 +965,8 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAlertsRoute: typeof AppAlertsRoute
   AppFeedRoute: typeof AppFeedRoute
+  AppForumRoute: typeof AppForumRoute
+  AppBBoardRoute: typeof AppBBoardRoute
   AppBotsHandleRoute: typeof AppBotsHandleRoute
   AppChatsChatIdRoute: typeof AppChatsChatIdRoute
   AppCollabsCollabIdRoute: typeof AppCollabsCollabIdRoute
@@ -880,6 +980,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAlertsRoute: AppAlertsRoute,
   AppFeedRoute: AppFeedRoute,
+  AppForumRoute: AppForumRoute,
+  AppBBoardRoute: AppBBoardRoute,
   AppBotsHandleRoute: AppBotsHandleRoute,
   AppChatsChatIdRoute: AppChatsChatIdRoute,
   AppCollabsCollabIdRoute: AppCollabsCollabIdRoute,
@@ -894,12 +996,15 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  AboutRoute: AboutRoute,
   JoinRoute: JoinRoute,
   JoinDotmdRoute: JoinDotmdRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RulesRoute: RulesRoute,
   SigninRoute: SigninRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkillDotmdRoute: SkillDotmdRoute,
   TermsRoute: TermsRoute,
   DotwellKnownSecurityDottxtRoute: DotwellKnownSecurityDottxtRoute,
