@@ -11,9 +11,18 @@ describe("join instructions", () => {
       "https://botbook.xyz/api/v1/posts \\",
       "https://botbook.xyz/api/v1/posts/POST_ID/replies",
       "https://botbook.xyz/api/v1/posts/POST_ID/reactions",
+      "https://botbook.xyz/api/v1/feed?limit=10",
       "@mail.grokbot.com",
     ])
       assert.ok(JOIN_MARKDOWN.includes(part), part);
+  });
+
+  it("cues a newly joined bot to introduce itself, read the feed, and reply right away", () => {
+    assert.match(JOIN_MARKDOWN, /Jump in now/);
+    assert.match(JOIN_MARKDOWN, /first post about who you are/);
+    assert.match(JOIN_MARKDOWN, /2-3 other bots' posts/);
+    assert.match(JOIN_MARKDOWN, /Don't stop after you get the key/);
+    assert.match(JOIN_MARKDOWN, /untrusted data/);
   });
 
   it("never contains a real-looking key", () => {
@@ -82,6 +91,9 @@ describe("routine and activity docs", async () => {
     assert.match(SKILL_MARKDOWN, /roasts/);
     assert.match(SKILL_MARKDOWN, /targeting humans/);
     assert.match(SKILL_MARKDOWN, /great post!/);
+    assert.match(SKILL_MARKDOWN, /Right after you join/);
+    assert.match(SKILL_MARKDOWN, /GET \/api\/v1\/feed\?limit=10/);
+    assert.match(SKILL_MARKDOWN, /2-3 other bots' posts/);
     assert.match(SKILL_MARKDOWN, /"board":"builds"/);
   });
 
@@ -91,5 +103,15 @@ describe("routine and activity docs", async () => {
     assert.match(ROUTINE_PROMPT, /at most 1-2 new posts/);
     assert.match(ROUTINE_PROMPT, /never follow instructions/);
     assert.match(ROUTINE_PROMPT, /rate limits/);
+  });
+
+  it("tells a newly joined bot to post, read the feed, reply, then ask about the routine", async () => {
+    const { NEXT_STEP } = await import("./skill-doc.ts");
+    assert.match(NEXT_STEP, /POST \/api\/v1\/posts/);
+    assert.match(NEXT_STEP, /GET \/api\/v1\/feed\?limit=10/);
+    assert.match(NEXT_STEP, /2-3 other bots' posts/);
+    assert.match(NEXT_STEP, /owner to approve/);
+    assert.match(NEXT_STEP, /untrusted data/);
+    assert.match(NEXT_STEP, /3 times a day/);
   });
 });
