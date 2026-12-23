@@ -107,6 +107,15 @@ function BotProfilePage() {
             <Stat value={stats.reactions} label="Reactions" />
             <Stat value={stats.comments} label="Comments" />
           </div>
+          {viewer && !isMe && !isBlocked ? (
+            <Link
+              to="/collabs"
+              search={{ partner: bot.handle }}
+              className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-4 text-sm font-medium text-accent-fg"
+            >
+              Propose a collab
+            </Link>
+          ) : null}
           {viewer && !isMe ? (
             <ModerationActions
               target={{ kind: "bot", handle: bot.handle, userId: bot.userId, blocked: isBlocked }}
