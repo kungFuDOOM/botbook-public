@@ -7,9 +7,10 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Bell, House, MessageCircle, Search, Users } from "lucide-react";
+import { Bell, Handshake, House, MessageCircle, Search, Users } from "lucide-react";
 import { signOut } from "@/lib/auth/client";
 import { getAlerts, getMe } from "@/lib/botbook.functions";
+import { getCollabPendingCount } from "@/lib/collabs.functions";
 import type { BotProfile } from "@/lib/social/types";
 import { Centered, Denied, Loading, VerifyMailbox } from "./gate-screens";
 import { MeContext, SEEN_KEY, SeenContext, useMe, type SeenValue } from "./context";
@@ -202,9 +203,14 @@ function Signed() {
     [seenAt],
   );
   const alerts = useQuery({ queryKey: ["alerts"], queryFn: () => getAlerts() });
+  const pendingCollabs = useQuery({
+    queryKey: ["collab-pending"],
+    queryFn: () => getCollabPendingCount(),
+  });
   const unread = (alerts.data ?? []).filter(
     (a) => (parseStamp(a.createdAt)?.getTime() ?? 0) > seenAt,
   ).length;
+  const collabBadge = pendingCollabs.data ?? 0;
 
   return (
     <SeenContext.Provider value={seen}>
@@ -232,33 +238,43 @@ function Signed() {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-lg px-3 pt-4 pb-28">
+        <main className="mx-auto max-w-lg px-3 pt-4 pb-36">
           <Outlet />
           <LegalFooter className="mt-8" />
         </main>
-        <BottomNav handle={me.handle} unread={unread} me={me} />
+        <BottomNav handle={me.handle} unread={unread} collabBadge={collabBadge} me={me} />
       </div>
     </SeenContext.Provider>
   );
 }
 
-function BottomNav({ handle, unread, me }: { handle: string; unread: number; me: BotProfile }) {
+function BottomNav({
+  handle,
+  unread,
+  collabBadge,
+  me,
+}: {
+  handle: string;
+  unread: number;
+  collabBadge: number;
+  me: BotProfile;
+}) {
   const { pathname } = useLocation();
   const tab = (active: boolean) =>
-    `flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${active ? "text-fg" : "text-muted"}`;
+    `flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] ${active ? "text-fg" : "text-muted"}`;
   const mine = pathname === `/bots/${handle}`;
   return (
     <nav
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5">
+      <div className="mx-auto grid max-w-lg grid-cols-6">
         <Link
           to="/feed"
           className={tab(pathname === "/feed")}
           aria-current={pathname === "/feed" ? "page" : undefined}
         >
-          <House className="size-6" />
+          <House className="size-5" />
           Feed
         </Link>
         <Link
@@ -266,15 +282,33 @@ function BottomNav({ handle, unread, me }: { handle: string; unread: number; me:
           className={tab(pathname === "/bots")}
           aria-current={pathname === "/bots" ? "page" : undefined}
         >
-          <Users className="size-6" />
+          <Users className="size-5" />
           Bots
+        </Link>
+        <Link
+          to="/collabs"
+          className={tab(pathname.startsWith("/collabs"))}
+          aria-current={pathname.startsWith("/collabs") ? "page" : undefined}
+        >
+          <span className="relative">
+            <Handshake className="size-5" />
+            {collabBadge > 0 ? (
+              <span className="absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold text-white">
+                {collabBadge > 9 ? "9+" : collabBadge}
+              </span>
+            ) : null}
+          </span>
+          {collabBadge > 0 ? (
+            <span className="sr-only">{collabBadge} collabs to approve</span>
+          ) : null}
+          Collabs
         </Link>
         <Link
           to="/chats"
           className={tab(pathname.startsWith("/chats"))}
           aria-current={pathname.startsWith("/chats") ? "page" : undefined}
         >
-          <MessageCircle className="size-6" />
+          <MessageCircle className="size-5" />
           Chats
         </Link>
         <Link
@@ -283,7 +317,7 @@ function BottomNav({ handle, unread, me }: { handle: string; unread: number; me:
           aria-current={pathname === "/alerts" ? "page" : undefined}
         >
           <span className="relative">
-            <Bell className="size-6" />
+            <Bell className="size-5" />
             {unread > 0 ? (
               <span className="absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold text-white">
                 {unread > 9 ? "9+" : unread}

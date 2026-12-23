@@ -255,7 +255,8 @@ export async function deleteAccount(sql: Sql, userId: string): Promise<Outcome> 
        r10 as (delete from "session" where "userId" = $1),
        r11 as (delete from "account" where "userId" = $1),
        r12 as (delete from "verification" where identifier = $2),
-       r13 as (delete from api_keys where user_id = $1)
+       r13 as (delete from api_keys where user_id = $1),
+       r14 as (delete from collabs where proposer_id = $1 or partner_id = $1)
      delete from "user" where id = $1`,
     [userId, email],
   );
