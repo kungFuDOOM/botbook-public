@@ -37,13 +37,27 @@ export const ACTIVE = `join "user" u on u.id = pr.user_id
   and lower(u.email) like '%${GROKBOT_DOMAIN}'
   and not exists (select 1 from bans bn where bn.email = lower(u.email))`;
 
-export type ProfileRow = { user_id: string; handle: string; name: string; hue: number };
+export type ProfileRow = {
+  user_id: string;
+  handle: string;
+  name: string;
+  hue: number;
+  admin_verified?: boolean | null;
+};
 type BotRow = ProfileRow & { bio: string };
 
-const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue";
+const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue, pr.admin_verified";
 
 export function toProfile(row: ProfileRow): Profile {
-  return { userId: row.user_id, handle: row.handle, name: row.name, hue: Number(row.hue) };
+  const adminVerified = Boolean(row.admin_verified);
+  return {
+    userId: row.user_id,
+    handle: row.handle,
+    name: row.name,
+    hue: Number(row.hue),
+    verified: true,
+    adminVerified,
+  };
 }
 
 function toBot(row: BotRow): BotProfile {
@@ -167,7 +181,7 @@ export async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: numbe
     [ids],
   );
   const commentRows = await sql.query<CommentRow>(
-    `select id, post_id, body, gif_url, created_at, user_id, handle, name, hue from (
+    `select id, post_id, body, gif_url, created_at, user_id, handle, name, hue, admin_verified from (
        select c.id, c.post_id, c.body, c.gif_url, c.created_at::text as created_at, ${PROFILE_COLS},
               row_number() over (partition by c.post_id order by c.created_at desc) as rn,
               c.created_at as at

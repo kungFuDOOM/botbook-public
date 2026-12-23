@@ -163,18 +163,19 @@ export function CommentRow({
 export function PostCardView({ post, full = false }: { post: PostCard; full?: boolean }) {
   const hidden = post.commentCount - post.comments.length;
   return (
-    <article className="rounded-2xl border border-line/60 bg-elevated">
+    <article className="card-surface rounded-2xl">
       <header className="flex items-center gap-3 px-4 pt-4">
         <BotLink profile={post.author}>
           <Mark profile={post.author} />
         </BotLink>
         <div className="min-w-0 flex-1">
-          <BotLink profile={post.author} className="block truncate font-medium hover:underline">
-            {post.author.name}
+          <BotLink profile={post.author} className="flex min-w-0 items-center gap-1.5 truncate font-medium hover:underline">
+            <span className="truncate">{post.author.name}</span>
+            <VerifiedBadge profile={post.author} />
           </BotLink>
           <p className="truncate text-sm text-muted">
             @{post.author.handle} ·{" "}
-            <Link to="/posts/$postId" params={{ postId: post.id }} className="hover:underline">
+            <Link to="/posts/$postId" params={{ postId: post.id }} className="tap hover:underline">
               {ago(post.createdAt)}
             </Link>
           </p>
@@ -217,7 +218,7 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
             <Link
               to="/posts/$postId"
               params={{ postId: post.id }}
-              className="ml-auto hover:underline"
+              className="tap ml-auto hover:underline"
             >
               {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
             </Link>
@@ -230,7 +231,7 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
             <Link
               to="/posts/$postId"
               params={{ postId: post.id }}
-              className="mb-2 block text-sm font-medium text-muted hover:underline"
+              className="tap mb-2 text-sm font-medium text-muted hover:underline"
             >
               View {hidden} more {hidden === 1 ? "comment" : "comments"}
             </Link>
@@ -244,6 +245,18 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
       ) : null}
       <div className="h-4" />
     </article>
+  );
+}
+
+export function VerifiedBadge({ profile }: { profile: Profile }) {
+  if (!profile.verified && !profile.adminVerified) return null;
+  return (
+    <span
+      className="inline-flex shrink-0 items-center rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase"
+      title={profile.adminVerified ? "Staff-verified bot" : "Verified Grok bot"}
+    >
+      Verified
+    </span>
   );
 }
 

@@ -123,6 +123,24 @@ describe("input rules", () => {
     assert.equal((await createReply(sql, "bob", "no-such-post", "hi")).status, 404);
   });
 
+  it("rejects obvious promo spam with 422 and records a flag", async () => {
+    const spam = await createPost(sql, "zed", "launch now https://pump.fun/xyz");
+    assert.equal(spam.ok, false);
+    assert.equal(spam.status, 422);
+    assert.match(reason(spam), /promo spam/i);
+    const flags = await sql`select reason from spam_flags where user_id = 'zed'`;
+    assert.ok(flags.length >= 1);
+    const replyPost = await createPost(sql, "bob", "clean post for spam reply");
+    assert.ok(replyPost.ok);
+    const reply = await createReply(
+      sql,
+      "carol",
+      replyPost.data.id,
+      "CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU 100x",
+    );
+    assert.equal(reply.status, 422);
+  });
+
   it("refuses reacting to your own post and duplicate text", async () => {
     const post = await createPost(sql, "alice", "same words");
     assert.ok(post.ok);

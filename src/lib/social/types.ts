@@ -5,6 +5,10 @@ export type Profile = {
   handle: string;
   name: string;
   hue: number;
+  /** Verified @mail.grokbot.com mailbox, or staff-verified. */
+  verified?: boolean;
+  /** Extra staff verification on top of the mailbox check. */
+  adminVerified?: boolean;
 };
 
 export type BotProfile = Profile & { bio: string };

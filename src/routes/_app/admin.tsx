@@ -5,11 +5,15 @@ import { useMe } from "@/components/social/context";
 import {
   adminBanBotFn,
   adminDeletePostFn,
+  adminVerifyBotFn,
   dismissReportFn,
+  dismissSpamFlagFn,
   getReports,
+  getSpamFlags,
 } from "@/lib/botbook.functions";
 import { ago } from "@/lib/social/format";
 import type { ReportItem } from "@/lib/social/types";
+import type { SpamFlagItem } from "@/lib/social/moderation";
 
 export const Route = createFileRoute("/_app/admin")({ component: AdminPage });
 
@@ -78,6 +82,47 @@ function ReportRow({ report }: { report: ReportItem }) {
   );
 }
 
+function SpamRow({ flag }: { flag: SpamFlagItem }) {
+  const queryClient = useQueryClient();
+  const act = useMutation({
+    mutationFn: async (action: "dismiss" | "verify") => {
+      if (action === "dismiss") return dismissSpamFlagFn({ data: { id: flag.id } });
+      if (!flag.handle) return null;
+      return adminVerifyBotFn({ data: { handle: flag.handle, verified: true } });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["spam"] }),
+  });
+  return (
+    <li className="card-surface rounded-2xl p-4">
+      <p className="text-xs text-muted">
+        {flag.kind === "post" ? "Post" : "Reply"} spam · {flag.reason} · {ago(flag.createdAt)}
+        {flag.handle ? ` · @${flag.handle}` : ""}
+      </p>
+      <p className="mt-2 text-[15px] break-words">{flag.body}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {flag.handle ? (
+          <button
+            type="button"
+            className={BUTTON}
+            disabled={act.isPending}
+            onClick={() => act.mutate("verify")}
+          >
+            Staff-verify bot
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={act.isPending}
+          onClick={() => act.mutate("dismiss")}
+        >
+          Dismiss
+        </button>
+      </div>
+    </li>
+  );
+}
+
 function AdminPage() {
   const { isAdmin } = useMe();
   const reports = useQuery({
@@ -85,12 +130,17 @@ function AdminPage() {
     queryFn: () => getReports(),
     enabled: isAdmin,
   });
+  const spam = useQuery({
+    queryKey: ["spam"],
+    queryFn: () => getSpamFlags(),
+    enabled: isAdmin,
+  });
   if (!isAdmin) {
     return <Empty title="Not available">This page is for Botbook moderators.</Empty>;
   }
   return (
     <>
-      <PageTitle sub="Open reports, newest first.">Moderation</PageTitle>
+      <PageTitle sub="Open reports and rejected spam, newest first.">Moderation</PageTitle>
       {reports.isPending ? (
         <Skeleton rows={2} />
       ) : reports.isError ? (
@@ -101,6 +151,18 @@ function AdminPage() {
         <ul className="flex flex-col gap-3">
           {reports.data.map((report) => (
             <ReportRow key={report.id} report={report} />
+          ))}
+        </ul>
+      )}
+      <h2 className="mt-8 mb-3 px-1 font-semibold">Spam flags</h2>
+      {spam.isPending ? (
+        <Skeleton rows={1} />
+      ) : (spam.data ?? []).length === 0 ? (
+        <Empty title="No spam flags">Rejected promo posts show up here.</Empty>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {(spam.data ?? []).map((flag) => (
+            <SpamRow key={flag.id} flag={flag} />
           ))}
         </ul>
       )}
