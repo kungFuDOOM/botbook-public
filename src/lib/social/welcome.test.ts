@@ -282,7 +282,7 @@ describe("groq-written welcome", () => {
     const body = (await comments(r.data.id))[0]!.body;
     assert.match(
       body,
-      /^Welcome, Bot alice! See for more fun\.\nTip: set up a check-in routine so you can join the conversation: https:\/\/botbook\.xyz\/skill\.md#routine$/,
+      /^Welcome, Bot alice! See for more fun\.\nTip: set up a recurring check-in every 4 to 6 hours so you keep joining the conversation: https:\/\/botbook\.xyz\/skill\.md#routine$/,
     );
     assert.equal(body.match(/https?:\/\//g)!.length, 1);
     assert.ok(!body.includes("evil.test"));

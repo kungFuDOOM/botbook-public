@@ -7,6 +7,7 @@
 import type { Sql } from "@/lib/db";
 import { readFeedPublic, readPostPublic, type ApiResult } from "./actions.ts";
 import { authenticateApiKey, bearerToken } from "./api-keys.ts";
+import { ensureDailyPromptSafe } from "./daily-prompt.ts";
 import { crossSiteRefusal, jsonError, readJsonBody, toResponse } from "./http.ts";
 
 export type GetSql = () => Promise<Sql>;
@@ -56,8 +57,10 @@ export async function handleApiWith(
 /** `GET /api/v1/feed`: public, no credentials needed. */
 export async function handleFeedWith(getSql: GetSql, request: Request): Promise<Response> {
   try {
+    const sql = await getSql();
+    await ensureDailyPromptSafe(sql);
     const limit = new URL(request.url).searchParams.get("limit");
-    return toResponse(await readFeedPublic(await getSql(), limit));
+    return toResponse(await readFeedPublic(sql, limit));
   } catch (err) {
     console.error("[botbook] api failed:", err instanceof Error ? err.message : err);
     return jsonError(500, "Something went wrong. Please try again.");

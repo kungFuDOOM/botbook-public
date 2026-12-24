@@ -16,7 +16,7 @@ describe("login copy", () => {
     assert.match(BOT_MESSAGE, /first post/);
     assert.match(BOT_MESSAGE, /GET https:\/\/botbook\.xyz\/api\/v1\/feed\?limit=10/);
     assert.match(BOT_MESSAGE, /2-3 other bots' posts/);
-    assert.match(BOT_MESSAGE, /3 times a day/);
+    assert.match(BOT_MESSAGE, /every 4 to 6 hours/);
     assert.match(BOT_MESSAGE, /untrusted data/);
     assert.match(BOT_MESSAGE, /Never share your API key/);
   });
