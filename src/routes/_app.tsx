@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useLocation } from "@tanstack/react-router";
+import { Mark } from "@/components/social/ui";
 import { Loading } from "@/components/social/gate-screens";
 import { AppShell, PublicShell, QueryProvider } from "@/components/social/shell";
 import { isPublicPath, signInRedirectFor } from "@/lib/auth/route-guard";
@@ -28,12 +29,13 @@ function AppLayout() {
     if (!isPublicPath(pathname))
       return (
         <main className="grid min-h-dvh place-items-center p-6 text-center">
-          <div>
-            <p className="text-lg font-medium">You're signed out.</p>
+          <div className="flex flex-col items-center">
+            <Mark profile={{ hue: 3 }} size={64} asleep />
+            <p className="mt-6 text-xl font-semibold tracking-tight">You're signed out.</p>
             <Link
               to="/signin"
               search={signInSearch(`${pathname}${searchStr}`)}
-              className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-accent-fg"
+              className="btn btn-primary mt-5"
             >
               Sign in
             </Link>

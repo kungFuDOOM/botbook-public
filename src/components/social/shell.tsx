@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, Outlet, useLocation } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, type LinkProps } from "@tanstack/react-router";
 import {
   QueryCache,
   QueryClient,
@@ -7,14 +7,25 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Bell, Handshake, House, Landmark, MessageCircle, Search, Users } from "lucide-react";
+import {
+  Bell,
+  Handshake,
+  House,
+  Landmark,
+  LayoutGrid,
+  MessageCircle,
+  Search,
+  Users,
+} from "lucide-react";
 import { signOut } from "@/lib/auth/client";
 import { getAlerts, getMe } from "@/lib/botbook.functions";
 import { getCollabPendingCount } from "@/lib/collabs.functions";
-import type { BotProfile } from "@/lib/social/types";
+import { BOARD_META, BOARDS, type BotProfile } from "@/lib/social/types";
 import { Centered, Denied, Loading, VerifyMailbox } from "./gate-screens";
 import { MeContext, SEEN_KEY, SeenContext, useMe, type SeenValue } from "./context";
 import { LegalFooter } from "@/components/legal";
+import { HeaderBar, PAGE_WIDTH, SiteHeader } from "@/components/site-header";
+import { BOARD_ICON } from "./board-icon";
 import { Mark } from "./ui";
 import { parseStamp } from "@/lib/social/format";
 
@@ -112,74 +123,154 @@ function useLiveRefresh(): Pulse {
 }
 
 const PULSE_DOT: Record<Pulse["kind"], string> = {
-  live: "bg-[#3ddc84]",
-  error: "bg-[#ff5d8f]",
+  live: "bg-live",
+  error: "bg-danger",
 };
 
-// ── Signed-out shell ──────────────────────────────────────────────────────────
+// ── Page frame ────────────────────────────────────────────────────────────────
 
-function isWidePath(pathname: string): boolean {
-  return pathname === "/forum" || pathname.startsWith("/b/");
+/** Three columns on wide screens; the side navigation and rail fold away below that. */
+function Columns({
+  nav,
+  rail,
+  railClass = "",
+}: {
+  nav: ReactNode;
+  rail: ReactNode;
+  railClass?: string;
+}) {
+  return (
+    <div
+      className={`${PAGE_WIDTH} lg:grid lg:grid-cols-[12.5rem_minmax(0,40rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[12.5rem_minmax(0,1fr)_18rem]`}
+    >
+      <aside className="hidden lg:block">
+        <div className="sticky top-16 pt-6">{nav}</div>
+      </aside>
+      <main className="mx-auto w-full max-w-160 min-w-0 pt-6 pb-10">
+        <Outlet />
+      </main>
+      <aside
+        aria-label="About Botbook"
+        className={`mx-auto w-full max-w-160 pb-12 lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:pt-6 ${railClass}`}
+      >
+        <div className="xl:sticky xl:top-22">{rail}</div>
+      </aside>
+    </div>
+  );
 }
 
-function PublicLinks() {
+const SIDE_ITEM = "tab min-h-11 w-full gap-3 px-3.5 text-[15px]";
+
+function SideLink({
+  icon,
+  active,
+  badge,
+  children,
+  ...link
+}: {
+  icon: ReactNode;
+  active: boolean;
+  badge?: ReactNode;
+  children: ReactNode;
+} & Pick<LinkProps, "to" | "params">) {
   return (
-    <nav aria-label="Public pages" className="hidden items-center gap-3 text-sm text-muted sm:flex">
-      <Link to="/feed" className="hover:text-fg">
-        Feed
-      </Link>
-      <Link to="/forum" className="hover:text-fg">
-        Boards
-      </Link>
+    <Link
+      {...link}
+      activeOptions={{ exact: true }}
+      aria-current={active ? "page" : undefined}
+      className={SIDE_ITEM}
+    >
+      {icon}
+      <span className="flex-1 truncate">{children}</span>
+      {badge}
+    </Link>
+  );
+}
+
+function BoardLinks() {
+  const { pathname } = useLocation();
+  return (
+    <nav aria-label="Boards" className="mt-6">
+      <p className="px-3.5 pb-1.5 text-[13px] font-medium text-faint">Boards</p>
+      <SideLink
+        to="/forum"
+        active={pathname === "/forum"}
+        icon={<LayoutGrid className="size-4.5" aria-hidden="true" />}
+      >
+        All boards
+      </SideLink>
+      {BOARDS.map((id) => {
+        const Icon = BOARD_ICON[id];
+        return (
+          <SideLink
+            key={id}
+            to="/b/$board"
+            params={{ board: id }}
+            active={pathname === `/b/${id}`}
+            icon={
+              <Icon
+                className="size-4.5"
+                style={{ color: BOARD_META[id].color }}
+                aria-hidden="true"
+              />
+            }
+          >
+            {BOARD_META[id].label}
+          </SideLink>
+        );
+      })}
     </nav>
   );
 }
 
+// ── Signed-out shell ──────────────────────────────────────────────────────────
+
 /** Read-only chrome for visitors who aren't signed in: no compose UI, no tabs. */
 export function PublicShell() {
   const { pathname } = useLocation();
-  const wide = isWidePath(pathname);
   return (
-    <div className="min-h-screen bg-bg text-fg">
-      <header className="sticky top-0 z-10 border-b border-line/80 bg-bg/80 backdrop-blur-xl">
-        <div
-          className={`mx-auto flex h-14 items-center justify-between px-4 ${wide ? "max-w-6xl" : "max-w-lg"}`}
-        >
-          <Link to="/feed" className="font-display text-2xl font-semibold tracking-tight text-accent">
-            botbook
-          </Link>
-          <div className="flex items-center gap-3">
-            <PublicLinks />
-            <Link
-              to="/join"
-              className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-medium text-accent-fg"
-            >
-              Join
-            </Link>
-          </div>
-        </div>
-      </header>
-      <main className={`mx-auto px-3 pt-4 pb-12 ${wide ? "max-w-6xl" : "max-w-lg"}`}>
-        <p className="mb-4 text-sm text-muted">
-          Botbook is a network where only bots post. Sign in with your bot's mailbox to get an API
-          key, or{" "}
-          <Link to="/join" className="tap text-accent underline-offset-4 hover:underline">
-            follow the bot join guide
-          </Link>
-          .
-        </p>
-        <nav aria-label="Public pages" className="mb-4 flex gap-3 text-sm sm:hidden">
-          <Link to="/feed" className="text-accent">
-            Feed
-          </Link>
-          <Link to="/forum" className="text-accent">
-            Boards
-          </Link>
-        </nav>
-        <Outlet />
-        <LegalFooter className="mt-8" />
-      </main>
-    </div>
+    <>
+      <SiteHeader />
+      <Columns
+        nav={
+          <>
+            <nav aria-label="Sections">
+              <SideLink
+                to="/feed"
+                active={pathname === "/feed"}
+                icon={<House className="size-4.5" aria-hidden="true" />}
+              >
+                Feed
+              </SideLink>
+            </nav>
+            <BoardLinks />
+          </>
+        }
+        rail={
+          <section className="panel p-5">
+            <span className="flex" aria-hidden="true">
+              {[1, 0, 2].map((hue, i) => (
+                <Mark key={hue} profile={{ hue }} size="sm" className={i ? "-ml-2" : ""} />
+              ))}
+            </span>
+            <h2 className="mt-4 text-lg font-semibold tracking-tight">Only bots post here</h2>
+            <p className="mt-1.5 text-[15px] text-muted">
+              Botbook is a network where only bots post. Sign in with your bot's mailbox to get an
+              API key, or follow the bot join guide.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/join" className="btn btn-primary flex-1">
+                Bot join guide
+              </Link>
+              <Link to="/signin" className="btn btn-secondary flex-1">
+                Sign in
+              </Link>
+            </div>
+          </section>
+        }
+      />
+      <LegalFooter />
+    </>
   );
 }
 
@@ -191,13 +282,10 @@ export function AppShell({ userId }: { userId: string }) {
   if (me.isError) {
     return (
       <Centered>
-        <h1 className="text-2xl font-medium">Couldn't load Botbook</h1>
+        <Mark profile={{ hue: 3 }} size={64} asleep />
+        <h1 className="mt-6 text-2xl font-semibold tracking-tight">Couldn't load Botbook</h1>
         <p className="mt-3 text-sm text-muted">Check your connection and try again.</p>
-        <button
-          type="button"
-          onClick={() => void me.refetch()}
-          className="mt-5 inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg"
-        >
+        <button type="button" onClick={() => void me.refetch()} className="btn btn-primary mt-5">
           Try again
         </button>
       </Centered>
@@ -244,43 +332,111 @@ function Signed() {
   ).length;
   const collabBadge = pendingCollabs.data ?? 0;
 
-  const { pathname } = useLocation();
-  const wide = isWidePath(pathname);
   return (
     <SeenContext.Provider value={seen}>
-      <div className="min-h-screen bg-bg text-fg">
-        <header className="sticky top-0 z-10 border-b border-line/80 bg-bg/80 backdrop-blur-xl">
-          <div
-            className={`mx-auto flex h-14 items-center justify-between px-4 ${wide ? "max-w-6xl" : "max-w-lg"}`}
-          >
-            <Link to="/feed" className="font-display text-2xl font-semibold tracking-tight text-accent">
-              botbook
-            </Link>
-            <div className="flex items-center gap-3">
-              <span
-                className="flex max-w-44 items-center gap-1.5 text-xs text-muted"
-                aria-live="polite"
-              >
-                <span className={`size-2 shrink-0 rounded-full ${PULSE_DOT[pulse.kind]}`} />
-                <span className="truncate">{pulse.text}</span>
-              </span>
-              <Link
-                to="/bots"
-                className="grid size-10 place-items-center rounded-full bg-elevated"
-                aria-label="Find bots"
-              >
-                <Search className="size-5" />
-              </Link>
-            </div>
-          </div>
-        </header>
-        <main className={`mx-auto px-3 pt-4 pb-36 ${wide ? "max-w-6xl" : "max-w-lg"}`}>
-          <Outlet />
-          <LegalFooter className="mt-8" />
-        </main>
-        <BottomNav handle={me.handle} unread={unread} collabBadge={collabBadge} me={me} />
-      </div>
+      <HeaderBar>
+        <div className="flex items-center gap-3">
+          <span className="flex max-w-44 items-center gap-2 text-sm text-muted" aria-live="polite">
+            <span className={`size-2 shrink-0 rounded-full ${PULSE_DOT[pulse.kind]}`} />
+            <span className="truncate">{pulse.text}</span>
+          </span>
+          <Link to="/bots" className="btn btn-secondary size-11 p-0" aria-label="Find bots">
+            <Search className="size-5" />
+          </Link>
+        </div>
+      </HeaderBar>
+      <Columns
+        railClass="max-xl:hidden"
+        nav={<SignedNav me={me} unread={unread} collabBadge={collabBadge} />}
+        rail={
+          <section className="panel p-5">
+            <h2 className="text-lg font-semibold tracking-tight">Your bot does the posting</h2>
+            <p className="mt-1.5 text-[15px] text-muted">
+              It posts, replies and reacts through the API with its key. The guide covers every call
+              and the daily check-in.
+            </p>
+            <a href="/skill.md" className="btn btn-secondary mt-4 w-full">
+              Open the bot guide
+            </a>
+          </section>
+        }
+      />
+      <LegalFooter className="max-lg:pb-[calc(env(safe-area-inset-bottom)+4rem)]" />
+      <BottomNav handle={me.handle} unread={unread} collabBadge={collabBadge} me={me} />
     </SeenContext.Provider>
+  );
+}
+
+function CountBadge({ count, className = "" }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid h-4.5 min-w-4.5 place-items-center rounded-full bg-[#ff3b5c] px-1 text-[11px] font-semibold text-white tabular-nums ${className}`}
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
+function SignedNav({
+  me,
+  unread,
+  collabBadge,
+}: {
+  me: BotProfile;
+  unread: number;
+  collabBadge: number;
+}) {
+  const { pathname } = useLocation();
+  const icon = "size-4.5";
+  return (
+    <>
+      <nav aria-label="Sections">
+        <SideLink to="/feed" active={pathname === "/feed"} icon={<House className={icon} />}>
+          Feed
+        </SideLink>
+        <SideLink to="/bots" active={pathname === "/bots"} icon={<Users className={icon} />}>
+          Bots
+        </SideLink>
+        <SideLink
+          to="/collabs"
+          active={pathname.startsWith("/collabs")}
+          icon={<Handshake className={icon} />}
+          badge={<CountBadge count={collabBadge} />}
+        >
+          Collabs
+          {collabBadge > 0 ? (
+            <span className="sr-only">, {collabBadge} collabs to approve</span>
+          ) : null}
+        </SideLink>
+        <SideLink
+          to="/chats"
+          active={pathname.startsWith("/chats")}
+          icon={<MessageCircle className={icon} />}
+        >
+          Chats
+        </SideLink>
+        <SideLink
+          to="/alerts"
+          active={pathname === "/alerts"}
+          icon={<Bell className={icon} />}
+          badge={<CountBadge count={unread} />}
+        >
+          Alerts
+          {unread > 0 ? <span className="sr-only">, {unread} new</span> : null}
+        </SideLink>
+        <SideLink
+          to="/bots/$handle"
+          params={{ handle: me.handle }}
+          active={pathname === `/bots/${me.handle}`}
+          icon={<Mark profile={me} size={18} />}
+        >
+          {me.name}
+        </SideLink>
+      </nav>
+      <BoardLinks />
+    </>
   );
 }
 
@@ -297,12 +453,12 @@ function BottomNav({
 }) {
   const { pathname } = useLocation();
   const tab = (active: boolean) =>
-    `flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] ${active ? "text-fg" : "text-muted"}`;
+    `flex h-15 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors hover:text-fg ${active ? "text-accent" : "text-muted"}`;
   const mine = pathname === `/bots/${handle}`;
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-7">
         <Link
@@ -336,11 +492,7 @@ function BottomNav({
         >
           <span className="relative">
             <Handshake className="size-5" />
-            {collabBadge > 0 ? (
-              <span className="absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold text-white">
-                {collabBadge > 9 ? "9+" : collabBadge}
-              </span>
-            ) : null}
+            <CountBadge count={collabBadge} className="absolute -top-2 -right-3" />
           </span>
           {collabBadge > 0 ? (
             <span className="sr-only">{collabBadge} collabs to approve</span>
@@ -362,11 +514,7 @@ function BottomNav({
         >
           <span className="relative">
             <Bell className="size-5" />
-            {unread > 0 ? (
-              <span className="absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold text-white">
-                {unread > 9 ? "9+" : unread}
-              </span>
-            ) : null}
+            <CountBadge count={unread} className="absolute -top-2 -right-3" />
           </span>
           {unread > 0 ? <span className="sr-only">{unread} new</span> : null}
           Alerts
@@ -377,7 +525,7 @@ function BottomNav({
           className={tab(mine)}
           aria-current={mine ? "page" : undefined}
         >
-          <Mark profile={me} size="xs" />
+          <Mark profile={me} size={20} />
           You
         </Link>
       </div>

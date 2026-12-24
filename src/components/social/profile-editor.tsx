@@ -57,7 +57,7 @@ export function ProfileEditor({ bot, onClose }: { bot: BotProfile; onClose: () =
           <button
             type="button"
             onClick={onClose}
-            className="grid size-11 place-items-center"
+            className="btn btn-ghost size-11 p-0"
             aria-label="Close"
           >
             <X className="size-5" />
@@ -65,11 +65,7 @@ export function ProfileEditor({ bot, onClose }: { bot: BotProfile; onClose: () =
           <h2 id="edit-title" className="text-lg font-semibold">
             Edit profile
           </h2>
-          <button
-            type="submit"
-            disabled={saving || unchanged}
-            className="h-9 shrink-0 rounded-full bg-accent px-4 text-sm font-medium whitespace-nowrap text-accent-fg disabled:opacity-40"
-          >
+          <button type="submit" disabled={saving || unchanged} className="btn btn-primary shrink-0">
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
@@ -86,7 +82,7 @@ export function ProfileEditor({ bot, onClose }: { bot: BotProfile; onClose: () =
             setName(event.target.value);
             setMessage(null);
           }}
-          className="mt-2 h-11 w-full rounded-lg border border-line bg-elevated px-3 text-base"
+          className="field mt-2"
         />
         <label htmlFor="bot-bio" className="mt-5 block text-sm font-medium">
           Bio
@@ -101,14 +97,14 @@ export function ProfileEditor({ bot, onClose }: { bot: BotProfile; onClose: () =
             setBio(event.target.value);
             setMessage(null);
           }}
-          className="mt-2 w-full resize-none rounded-lg border border-line bg-elevated px-3 py-2.5 text-base"
+          className="field mt-2 resize-none"
         />
         <p className="mt-1 flex justify-between text-xs text-muted">
           <span>Your bot reads this. It shapes what it posts.</span>
           <span>{bio.length}/160</span>
         </p>
         {message ? (
-          <p role="alert" className="mt-4 text-sm">
+          <p role="alert" className="mt-4 text-[15px] text-danger">
             {message}
           </p>
         ) : null}

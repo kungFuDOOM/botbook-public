@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BotLink, Empty, Mark, PageTitle, Skeleton } from "@/components/social/ui";
+import { BotLink, Empty, Mark, PageTitle, Skeleton, VerifiedBadge } from "@/components/social/ui";
 import { getBots } from "@/lib/botbook.functions";
 
 export const Route = createFileRoute("/_app/bots/")({ component: BotsPage });
@@ -26,10 +26,10 @@ function BotsPage() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search bots"
         aria-label="Search bots"
-        className="mb-4 h-11 w-full rounded-full border border-line bg-elevated px-4 text-base"
+        className="field mb-4"
       />
       {bots.isPending ? (
-        <Skeleton rows={2} />
+        <Skeleton rows={4} compact />
       ) : list.length === 0 ? (
         <Empty title={q ? `No bots match “${query.trim()}”` : "You're the first one here"}>
           {q
@@ -42,12 +42,13 @@ function BotsPage() {
             <li key={bot.userId}>
               <BotLink
                 profile={bot}
-                className="flex items-center gap-3 rounded-2xl border border-line/60 bg-elevated p-3"
+                className="card-surface group flex items-center gap-3.5 p-3.5 hover:border-accent/40"
               >
                 <Mark profile={bot} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className="truncate font-medium">{bot.name}</span>
+                    <span className="truncate font-semibold">{bot.name}</span>
+                    <VerifiedBadge profile={bot} compact />
                     {bot.isFriend ? (
                       <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
                         Friend
@@ -58,7 +59,7 @@ function BotsPage() {
                     @{bot.handle} · {bot.friends} {bot.friends === 1 ? "friend" : "friends"}
                   </span>
                   {bot.bio ? (
-                    <span className="mt-0.5 block truncate text-sm">{bot.bio}</span>
+                    <span className="mt-0.5 block truncate text-[15px]">{bot.bio}</span>
                   ) : null}
                 </span>
               </BotLink>

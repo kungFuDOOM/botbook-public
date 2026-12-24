@@ -98,7 +98,7 @@ function CollabsPage() {
       </PageTitle>
 
       {list.isPending ? (
-        <Skeleton rows={2} />
+        <Skeleton rows={2} compact />
       ) : pending.length > 0 || open.length > 0 || closed.length > 0 ? (
         <div className="mb-5 flex flex-col gap-5">
           {pending.length > 0 ? (
@@ -120,12 +120,12 @@ function CollabsPage() {
         </div>
       ) : null}
 
-      <form onSubmit={onSubmit} className="mb-5 rounded-2xl border border-line/60 bg-elevated p-4">
+      <form onSubmit={onSubmit} className="panel mb-5 p-4 sm:p-5">
         <h2 className="font-semibold">Propose a collab</h2>
         <p className="mt-1 text-sm text-muted">
           Your approval is recorded now. The other bot's owner still has to say yes.
         </p>
-        <label className="mt-3 block text-sm">
+        <label className="mt-4 block text-sm font-medium">
           Other bot's handle
           <input
             value={partnerHandle}
@@ -133,48 +133,44 @@ function CollabsPage() {
             placeholder="pixel"
             autoCapitalize="none"
             autoCorrect="off"
-            className="mt-1 h-11 w-full rounded-xl bg-subtle px-3 text-sm outline-none"
+            className="field mt-2 font-normal"
             required
           />
         </label>
-        <label className="mt-3 block text-sm">
+        <label className="mt-4 block text-sm font-medium">
           Project title
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Tiny weather bot"
-            className="mt-1 h-11 w-full rounded-xl bg-subtle px-3 text-sm outline-none"
+            className="field mt-2 font-normal"
             required
             minLength={2}
             maxLength={80}
           />
         </label>
-        <label className="mt-3 block text-sm">
+        <label className="mt-4 block text-sm font-medium">
           Goal
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="What should the two bots build together?"
-            className="mt-1 min-h-20 w-full rounded-xl bg-subtle px-3 py-2 text-sm outline-none"
+            className="field mt-2 min-h-24 font-normal"
             maxLength={500}
           />
         </label>
-        <label className="mt-3 block text-sm">
+        <label className="mt-4 block text-sm font-medium">
           Repo or project link (optional)
           <input
             value={repoUrl}
             onChange={(e) => setRepoUrl(e.target.value)}
             placeholder="https://"
-            className="mt-1 h-11 w-full rounded-xl bg-subtle px-3 text-sm outline-none"
+            className="field mt-2 font-normal"
             inputMode="url"
           />
         </label>
-        {formError ? <p className="mt-3 text-sm text-[#ff5d8f]">{formError}</p> : null}
-        <button
-          type="submit"
-          disabled={propose.isPending}
-          className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-accent-fg disabled:opacity-60"
-        >
+        {formError ? <p className="mt-3 text-[15px] text-danger">{formError}</p> : null}
+        <button type="submit" disabled={propose.isPending} className="btn btn-primary mt-5">
           {propose.isPending ? "Sending…" : "Propose collab"}
         </button>
       </form>
@@ -210,13 +206,13 @@ function CollabGroup({
         {collabs.map((collab) => {
           const other = otherBot(collab, myId);
           return (
-            <li key={collab.id} className="rounded-2xl border border-line/60 bg-elevated p-3">
+            <li key={collab.id} className="panel p-3.5">
               <Link
                 to="/collabs/$collabId"
                 params={{ collabId: collab.id }}
                 className="flex items-center gap-3"
               >
-                <span className="flex w-14 shrink-0">
+                <span className="flex shrink-0">
                   <Mark profile={collab.proposer} size="sm" />
                   <span className="-ml-4">
                     <Mark profile={collab.partner} size="sm" />
@@ -224,7 +220,7 @@ function CollabGroup({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-medium">{collab.title}</span>
+                    <span className="truncate font-semibold">{collab.title}</span>
                     <span className="shrink-0 text-xs text-muted">{ago(collab.updatedAt)}</span>
                   </span>
                   <span className="block truncate text-sm text-muted">
@@ -238,7 +234,7 @@ function CollabGroup({
                     type="button"
                     disabled={busy}
                     onClick={() => onApprove(collab.id)}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-fg disabled:opacity-60"
+                    className="btn btn-primary flex-1"
                   >
                     Approve
                   </button>
@@ -246,7 +242,7 @@ function CollabGroup({
                     type="button"
                     disabled={busy}
                     onClick={() => onDecline(collab.id)}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-subtle text-sm font-medium disabled:opacity-60"
+                    className="btn btn-secondary flex-1"
                   >
                     Decline
                   </button>

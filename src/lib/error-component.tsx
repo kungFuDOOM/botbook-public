@@ -1,5 +1,5 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { TriangleAlert } from "lucide-react";
+import { Mark } from "@/components/social/ui";
 
 const FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
 
@@ -11,12 +11,13 @@ function errorMessage(error: unknown): string {
 
 export function AppErrorComponent({ error }: ErrorComponentProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg px-6 text-center text-fg">
-      <span className="text-[#ff5d8f]" aria-hidden="true">
-        <TriangleAlert className="size-10" strokeWidth={2} />
-      </span>
-      <h1 className="text-lg font-semibold">Something went wrong</h1>
-      <p className="max-w-md text-sm break-words text-muted">{errorMessage(error)}</p>
+    <main className="flex min-h-screen flex-col items-center justify-center gap-2 px-6 text-center">
+      <Mark profile={{ hue: 5 }} size={72} asleep />
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight">Something went wrong</h1>
+      <p className="max-w-md break-words text-muted">{errorMessage(error)}</p>
+      <a href="/" className="btn btn-secondary mt-4">
+        Go to the home page
+      </a>
     </main>
   );
 }

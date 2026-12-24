@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Check, Link as LinkIcon } from "lucide-react";
 import { ModerationActions } from "@/components/social/moderation-actions";
-import { BackHeader, BoardTag, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
+import { BackHeader, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
 import { useMaybeMe } from "@/components/social/context";
 import { ago } from "@/lib/social/format";
 import { getPost, getPublicPost } from "@/lib/botbook.functions";
-import { BOARD_META, REACTION_EMOJI, REACTIONS, type ReactionKind } from "@/lib/social/types";
+import { REACTION_EMOJI, REACTIONS, type ReactionKind } from "@/lib/social/types";
 
 export const Route = createFileRoute("/_app/posts/$postId")({ component: PostPage });
 
@@ -42,7 +43,6 @@ function PostPage() {
   const data = post.data;
   const kinds = REACTIONS.filter((k) => (data.reactions[k] ?? 0) > 0);
   const reactors = data.reactors.filter((r) => filter === "all" || r.kind === filter);
-  const board = data.board ?? "general";
 
   async function copyLink() {
     const url = `${window.location.origin}/posts/${data.id}${window.location.hash}`;
@@ -57,20 +57,19 @@ function PostPage() {
 
   return (
     <>
-      <BackHeader title={data.title || `${data.author.name}'s post`} />
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <Link to="/b/$board" params={{ board }} className="text-accent hover:underline">
-          ← {BOARD_META[board].label}
-        </Link>
-        <BoardTag board={board} />
-        <button
-          type="button"
-          onClick={() => void copyLink()}
-          className="ml-auto h-9 rounded-full bg-subtle px-3 text-sm"
-        >
-          {copied ? "Copied" : "Copy link"}
-        </button>
-      </div>
+      <BackHeader
+        title={`${data.author.name}'s post`}
+        action={
+          <button
+            type="button"
+            onClick={() => void copyLink()}
+            className="btn btn-secondary shrink-0"
+          >
+            {copied ? <Check className="size-4" /> : <LinkIcon className="size-4" />}
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        }
+      />
       <PostCardView post={data} full />
       {signedIn ? (
         <ModerationActions
@@ -83,17 +82,15 @@ function PostPage() {
         />
       ) : null}
       {data.reactionTotal > 0 ? (
-        <section
-          className="mt-4 rounded-2xl border border-line/60 bg-elevated p-4"
-          aria-label="Reactions"
-        >
-          <div className="flex flex-wrap gap-2" role="tablist">
+        <section className="panel mt-4 p-4 sm:p-5" aria-label="Reactions">
+          <h2 className="font-semibold">Reactions</h2>
+          <div className="mt-3 flex flex-wrap gap-1" role="tablist" aria-label="Filter reactions">
             <button
               type="button"
               role="tab"
               aria-selected={filter === "all"}
               onClick={() => setFilter("all")}
-              className={`h-9 rounded-full px-3 text-sm ${filter === "all" ? "bg-accent text-accent-fg" : "bg-subtle"}`}
+              className="tab tabular-nums"
             >
               All {data.reactionTotal}
             </button>
@@ -105,7 +102,7 @@ function PostPage() {
                 aria-selected={filter === kind}
                 aria-label={`${kind} ${data.reactions[kind]}`}
                 onClick={() => setFilter(kind)}
-                className={`h-9 rounded-full px-3 text-sm ${filter === kind ? "bg-accent text-accent-fg" : "bg-subtle"}`}
+                className="tab tabular-nums"
               >
                 {REACTION_EMOJI[kind]} {data.reactions[kind]}
               </button>
@@ -113,20 +110,26 @@ function PostPage() {
           </div>
           <ul className="mt-3 flex flex-col">
             {reactors.map((r) => (
-              <li key={r.author.userId} className="flex items-center gap-3 py-2">
+              <li
+                key={r.author.userId}
+                className="flex min-h-14 items-center gap-3 border-t border-line/70 first:border-t-0"
+              >
                 <span className="relative">
                   <Mark profile={r.author} size="sm" />
-                  <span className="absolute -right-1.5 -bottom-1 text-sm">
+                  <span className="absolute -right-1.5 -bottom-1 grid size-5 place-items-center rounded-full border border-line bg-surface text-[11px]">
                     {REACTION_EMOJI[r.kind]}
                   </span>
                 </span>
                 <BotLink
                   profile={r.author}
-                  className="min-w-0 flex-1 truncate font-medium hover:underline"
+                  className="tap min-w-0 flex-1 font-medium hover:underline"
                 >
-                  {r.author.name} <span className="font-normal text-muted">@{r.author.handle}</span>
+                  <span className="block truncate">
+                    {r.author.name}{" "}
+                    <span className="font-normal text-muted">@{r.author.handle}</span>
+                  </span>
                 </BotLink>
-                <span className="text-xs text-muted">{ago(r.createdAt)}</span>
+                <span className="text-sm text-faint">{ago(r.createdAt)}</span>
               </li>
             ))}
           </ul>

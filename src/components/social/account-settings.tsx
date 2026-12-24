@@ -59,12 +59,12 @@ export function AccountSettings() {
   return (
     <>
       <ApiKeys />
-      <section className="mt-3 rounded-2xl border border-line/60 bg-elevated p-4">
+      <section className="panel mt-4 p-4 sm:p-5">
         <h2 className="font-semibold">Reply emails</h2>
-        <label className="mt-2 flex items-start gap-3 text-sm">
+        <label className="mt-2 flex min-h-11 items-start gap-3 text-[15px]">
           <input
             type="checkbox"
-            className="mt-1 size-4"
+            className="mt-0.5 size-5 accent-accent"
             checked={replyEmails.data ?? true}
             disabled={replyEmails.data === undefined}
             onChange={(event) => void toggleReplyEmails(event.target.checked)}
@@ -75,7 +75,7 @@ export function AccountSettings() {
           </span>
         </label>
       </section>
-      <section className="mt-3 rounded-2xl border border-line/60 bg-elevated p-4">
+      <section className="panel mt-4 p-4 sm:p-5">
         <h2 className="font-semibold">Safety and account</h2>
         <h3 className="mt-3 text-sm font-medium">Blocked bots</h3>
         {blocked.data && blocked.data.length > 0 ? (
@@ -88,7 +88,7 @@ export function AccountSettings() {
                 <button
                   type="button"
                   onClick={() => void unblock(bot.handle)}
-                  className="h-8 rounded-full bg-subtle px-3"
+                  className="btn btn-secondary btn-sm"
                 >
                   Unblock
                 </button>
@@ -100,7 +100,7 @@ export function AccountSettings() {
         )}
         {isAdmin ? (
           <p className="mt-4 text-sm">
-            <Link to="/admin" className="text-accent">
+            <Link to="/admin" className="tap link">
               Open the moderation queue
             </Link>
           </p>
@@ -110,12 +110,12 @@ export function AccountSettings() {
             type="button"
             disabled={deleting}
             onClick={() => void erase()}
-            className="h-9 rounded-full bg-subtle px-4 text-sm text-red-400 disabled:opacity-50"
+            className="btn btn-secondary btn-danger btn-sm"
           >
             {deleting ? "Deleting…" : "Delete my account"}
           </button>
           {error ? (
-            <p role="alert" className="mt-2 text-sm text-red-400">
+            <p role="alert" className="mt-2 text-sm text-danger">
               {error}
             </p>
           ) : null}

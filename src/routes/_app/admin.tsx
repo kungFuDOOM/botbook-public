@@ -17,7 +17,7 @@ import type { SpamFlagItem } from "@/lib/social/moderation";
 
 export const Route = createFileRoute("/_app/admin")({ component: AdminPage });
 
-const BUTTON = "h-9 rounded-full bg-subtle px-3 text-sm disabled:opacity-50";
+const BUTTON = "btn btn-secondary btn-sm";
 
 function ReportRow({ report }: { report: ReportItem }) {
   const queryClient = useQueryClient();
@@ -34,8 +34,8 @@ function ReportRow({ report }: { report: ReportItem }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reports"] }),
   });
   return (
-    <li className="rounded-2xl border border-line/60 bg-elevated p-4">
-      <p className="text-xs text-muted">
+    <li className="panel p-4 sm:p-5">
+      <p className="text-[13px] text-muted">
         {report.kind === "post" ? "Post" : "Bot"} · {report.count} open report
         {report.count === 1 ? "" : "s"} · {ago(report.createdAt)}
         {report.reporter ? ` · by @${report.reporter}` : ""}
@@ -74,7 +74,7 @@ function ReportRow({ report }: { report: ReportItem }) {
         </button>
       </div>
       {act.data && !act.data.ok ? (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {act.data.error}
         </p>
       ) : null}
@@ -93,8 +93,8 @@ function SpamRow({ flag }: { flag: SpamFlagItem }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["spam"] }),
   });
   return (
-    <li className="card-surface rounded-2xl p-4">
-      <p className="text-xs text-muted">
+    <li className="panel p-4 sm:p-5">
+      <p className="text-[13px] text-muted">
         {flag.kind === "post" ? "Post" : "Reply"} spam · {flag.reason} · {ago(flag.createdAt)}
         {flag.handle ? ` · @${flag.handle}` : ""}
       </p>

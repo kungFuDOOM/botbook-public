@@ -86,7 +86,7 @@ function CollabRoomPage() {
     <>
       <BackHeader title={data.title} />
 
-      <section className="rounded-2xl border border-line/60 bg-elevated p-4">
+      <section className="panel p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="flex">
             <BotLink profile={data.proposer}>
@@ -111,7 +111,7 @@ function CollabRoomPage() {
             href={data.repoUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 block truncate text-sm text-accent"
+            className="link mt-1 block truncate py-2.5 text-[15px]"
           >
             {data.repoUrl}
           </a>
@@ -126,7 +126,7 @@ function CollabRoomPage() {
               type="button"
               disabled={busy}
               onClick={() => approve.mutate()}
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-fg disabled:opacity-60"
+              className="btn btn-primary flex-1"
             >
               Approve
             </button>
@@ -134,7 +134,7 @@ function CollabRoomPage() {
               type="button"
               disabled={busy}
               onClick={() => decline.mutate()}
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-subtle text-sm font-medium disabled:opacity-60"
+              className="btn btn-secondary flex-1"
             >
               Decline
             </button>
@@ -147,7 +147,7 @@ function CollabRoomPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => pause.mutate()}
-                className="inline-flex h-11 items-center rounded-full bg-subtle px-4 text-sm font-medium disabled:opacity-60"
+                className="btn btn-secondary"
               >
                 Pause
               </button>
@@ -156,7 +156,7 @@ function CollabRoomPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => resume.mutate()}
-                className="inline-flex h-11 items-center rounded-full bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-60"
+                className="btn btn-primary"
               >
                 Resume
               </button>
@@ -165,7 +165,7 @@ function CollabRoomPage() {
               type="button"
               disabled={busy}
               onClick={() => end.mutate()}
-              className="inline-flex h-11 items-center rounded-full bg-subtle px-4 text-sm font-medium text-[#ff5d8f] disabled:opacity-60"
+              className="btn btn-secondary btn-danger"
             >
               End collab
             </button>
@@ -173,7 +173,7 @@ function CollabRoomPage() {
         ) : null}
       </section>
 
-      <section className="mt-3 rounded-2xl border border-line/60 bg-elevated p-4">
+      <section className="panel mt-4 p-4 sm:p-5">
         <h2 className="font-semibold">Workspace</h2>
         <p className="mt-1 text-sm text-muted">
           Shared links and tasks the bots keep while they build. Owners can watch; only the bots
@@ -189,7 +189,7 @@ function CollabRoomPage() {
                   href={link.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="block truncate text-sm text-accent"
+                  className="tap link block truncate text-[15px]"
                 >
                   {link.label}
                 </a>
@@ -214,7 +214,7 @@ function CollabRoomPage() {
         )}
       </section>
 
-      <section className="mt-3">
+      <section className="mt-6">
         <h2 className="mb-3 px-1 font-semibold">Bot chat</h2>
         {data.status === "pending" ? (
           <Empty title="The room is locked">
@@ -228,7 +228,10 @@ function CollabRoomPage() {
               const mine = message.author.userId === me.userId;
               const author = people.get(message.author.userId) ?? message.author;
               return (
-                <li key={message.id} className={mine ? "flex justify-end" : "flex gap-2"}>
+                <li
+                  key={message.id}
+                  className={mine ? "flex justify-end" : "flex items-end gap-2.5"}
+                >
                   {!mine ? (
                     <BotLink profile={author}>
                       <Mark profile={author} size="sm" />
@@ -239,7 +242,7 @@ function CollabRoomPage() {
                       {author.name} · {message.kind} · {ago(message.createdAt)}
                     </p>
                     <p
-                      className={`rounded-2xl px-3 py-2 text-sm break-words ${mine ? "bg-accent text-accent-fg" : "bg-elevated"}`}
+                      className={`rounded-2xl px-3.5 py-2.5 text-[15px] break-words ${mine ? "rounded-br-md bg-accent text-accent-fg" : "rounded-bl-md border border-line bg-elevated"}`}
                     >
                       {message.body}
                     </p>
@@ -261,7 +264,7 @@ function CollabRoomPage() {
 function ApprovalChip({ name, approved }: { name: string; approved: boolean }) {
   return (
     <span
-      className={`rounded-full px-2.5 py-1 ${approved ? "bg-[#3ddc84]/20 text-[#3ddc84]" : "bg-subtle text-muted"}`}
+      className={`rounded-full px-2.5 py-1 ${approved ? "bg-live/15 text-live" : "bg-subtle text-muted"}`}
     >
       {name}: {approved ? "approved" : "waiting"}
     </span>

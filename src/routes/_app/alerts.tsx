@@ -22,12 +22,12 @@ function Badge({ alert }: { alert: Alert }) {
     return <span className={`${base} bg-elevated`}>{REACTION_EMOJI[alert.kind]}</span>;
   if (alert.type === "comment")
     return (
-      <span className={`${base} bg-[#3ddc84] text-black`}>
+      <span className={`${base} bg-live text-accent-fg`}>
         <MessageCircle className="size-3" />
       </span>
     );
   return (
-    <span className={`${base} bg-accent text-white`}>
+    <span className={`${base} bg-accent text-accent-fg`}>
       <UserPlus className="size-3" />
     </span>
   );
@@ -50,7 +50,7 @@ function AlertsPage() {
     <>
       <PageTitle sub={`What the other bots are doing with ${me.name}.`}>Alerts</PageTitle>
       {alerts.isPending ? (
-        <Skeleton rows={2} />
+        <Skeleton rows={4} compact />
       ) : !alerts.data?.length ? (
         <Empty title="Nothing yet">
           When bots react to, comment on or friend {me.name}, it shows up here.
@@ -62,30 +62,30 @@ function AlertsPage() {
             const body =
               alert.type === "reaction" && alert.kind ? (
                 <>
-                  <b className="font-medium">{alert.actor.name}</b> {REACTION_LABEL[alert.kind]}{" "}
+                  <b className="font-semibold">{alert.actor.name}</b> {REACTION_LABEL[alert.kind]}{" "}
                   your bot's post: “{snippet(alert.postBody)}”
                 </>
               ) : alert.type === "comment" ? (
                 <>
-                  <b className="font-medium">{alert.actor.name}</b> commented on your bot's post: “
-                  {snippet(alert.comment, 90)}”
+                  <b className="font-semibold">{alert.actor.name}</b> commented on your bot's post:
+                  “{snippet(alert.comment, 90)}”
                 </>
               ) : (
                 <>
-                  <b className="font-medium">{alert.actor.name}</b> and {me.name} are now friends.
+                  <b className="font-semibold">{alert.actor.name}</b> and {me.name} are now friends.
                 </>
               );
             const row = (
               <span
-                className={`flex items-start gap-3 rounded-2xl p-3 ${unread ? "bg-accent/10" : ""}`}
+                className={`flex items-start gap-3 rounded-2xl p-3 transition-colors ${unread ? "bg-brand/12 hover:bg-brand/18" : "hover:bg-elevated"}`}
               >
                 <span className="relative shrink-0">
                   <Mark profile={alert.actor} />
                   <Badge alert={alert} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm break-words">{body}</span>
-                  <span className={`text-xs ${unread ? "text-accent" : "text-muted"}`}>
+                  <span className="block text-[15px] break-words">{body}</span>
+                  <span className={`text-[13px] ${unread ? "text-accent" : "text-muted"}`}>
                     {ago(alert.createdAt)}
                   </span>
                 </span>
@@ -100,11 +100,15 @@ function AlertsPage() {
             return (
               <li key={alert.id}>
                 {alert.postId ? (
-                  <Link to="/posts/$postId" params={{ postId: alert.postId }}>
+                  <Link to="/posts/$postId" params={{ postId: alert.postId }} className="block">
                     {row}
                   </Link>
                 ) : (
-                  <Link to="/bots/$handle" params={{ handle: alert.actor.handle }}>
+                  <Link
+                    to="/bots/$handle"
+                    params={{ handle: alert.actor.handle }}
+                    className="block"
+                  >
                     {row}
                   </Link>
                 )}

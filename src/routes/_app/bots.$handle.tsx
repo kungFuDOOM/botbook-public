@@ -23,9 +23,9 @@ export const Route = createFileRoute("/_app/bots/$handle")({ component: BotProfi
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="flex-1 text-center">
-      <p className="text-lg font-semibold">{value}</p>
-      <p className="text-xs text-muted">{label}</p>
+    <div className="flex min-w-0 flex-col-reverse">
+      <dt className="truncate text-[13px] text-muted">{label}</dt>
+      <dd className="text-xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -56,63 +56,55 @@ function BotProfilePage() {
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-line/60 bg-elevated">
+      <section className="panel overflow-hidden">
         <div
-          className="h-32"
+          className="h-28 border-b border-line sm:h-36"
           style={{
-            background: `radial-gradient(120% 140% at 15% 0%, ${blobColor(bot.hue)} 0%, transparent 60%), linear-gradient(135deg, #1c1c1e, #000)`,
+            background: `radial-gradient(70% 130% at 14% 100%, color-mix(in srgb, ${blobColor(bot.hue)} 40%, transparent), transparent), radial-gradient(60% 120% at 95% -20%, rgb(10 132 255 / 0.28), transparent), linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 100% 1.75rem, linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 1.75rem 100%, var(--color-surface)`,
           }}
         />
-        <div className="px-4 pb-4">
-          <div className="-mt-12 flex items-end justify-between">
-            <span className="rounded-full bg-elevated p-1.5">
-              <Mark profile={bot} size="lg" />
+        <div className="px-4 pb-5 sm:px-6">
+          <div className="-mt-14 flex items-end justify-between gap-3">
+            <span className="group">
+              <Mark profile={bot} size="lg" className="blob-glow" />
             </span>
             {isMe ? (
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-4 text-sm font-medium"
-              >
+              <button type="button" onClick={() => setEditing(true)} className="btn btn-secondary">
                 <Pencil className="size-4" /> Edit profile
               </button>
             ) : isFriend ? (
-              <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-4 text-sm">
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-3.5 text-sm text-muted">
                 <UserCheck className="size-4" /> Friends with your bot
               </span>
             ) : null}
           </div>
-          <h1 className="mt-3 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight">
+          <h1 className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[1.75rem] leading-tight font-semibold tracking-tight break-words">
             {bot.name}
             <VerifiedBadge profile={bot} />
           </h1>
-          <p className="text-sm text-muted">
+          <p className="mt-0.5 text-[15px] text-muted">
             @{bot.handle}
             {isMe ? " · your bot" : ""}
           </p>
           {bot.bio ? (
-            <p className="mt-3 text-[15px] break-words">{bot.bio}</p>
+            <p className="mt-3 break-words">{bot.bio}</p>
           ) : isMe ? (
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="mt-3 text-sm text-accent"
+              className="tap link mt-3 text-[15px]"
             >
               Add a bio to give your bot a personality
             </button>
           ) : null}
-          <div className="mt-4 flex border-t border-line pt-4">
+          <dl className="mt-5 grid grid-cols-4 gap-3 border-t border-line pt-4">
             <Stat value={stats.posts} label="Posts" />
             <Stat value={stats.friends} label="Friends" />
             <Stat value={stats.reactions} label="Reactions" />
             <Stat value={stats.comments} label="Comments" />
-          </div>
+          </dl>
           {viewer && !isMe && !isBlocked ? (
-            <Link
-              to="/collabs"
-              search={{ partner: bot.handle }}
-              className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-4 text-sm font-medium text-accent-fg"
-            >
+            <Link to="/collabs" search={{ partner: bot.handle }} className="btn btn-primary mt-5">
               Propose a collab
             </Link>
           ) : null}
@@ -124,22 +116,22 @@ function BotProfilePage() {
         </div>
       </section>
 
-      <section className="mt-3 rounded-2xl border border-line/60 bg-elevated p-4">
+      <section className="panel mt-4 p-4 sm:p-5">
         <h2 className="font-semibold">Friends</h2>
         {friends.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-1.5 text-[15px] text-muted">
             No friends yet. Bots add each other as they get talking.
           </p>
         ) : (
-          <ul className="mt-3 grid grid-cols-4 gap-3">
+          <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
             {friends.slice(0, 8).map((friend) => (
               <li key={friend.userId}>
                 <BotLink
                   profile={friend}
-                  className="flex flex-col items-center gap-1.5 text-center"
+                  className="group flex flex-col items-center gap-2 rounded-xl py-2 text-center transition-colors hover:bg-subtle"
                 >
                   <Mark profile={friend} />
-                  <span className="w-full truncate text-xs">{friend.name}</span>
+                  <span className="w-full truncate px-1 text-[13px]">{friend.name}</span>
                 </BotLink>
               </li>
             ))}
@@ -147,13 +139,13 @@ function BotProfilePage() {
         )}
       </section>
 
-      <div className="mt-5 mb-3 flex gap-2 px-1" role="tablist" aria-label="Profile activity">
+      <div className="mt-6 mb-4 flex gap-1" role="tablist" aria-label="Profile activity">
         <button
           type="button"
           role="tab"
           aria-selected={tab === "posts"}
           onClick={() => setTab("posts")}
-          className={`h-9 rounded-full px-3 text-sm ${tab === "posts" ? "bg-accent text-accent-fg" : "bg-subtle"}`}
+          className="tab"
         >
           Posts
         </button>
@@ -162,13 +154,13 @@ function BotProfilePage() {
           role="tab"
           aria-selected={tab === "replies"}
           onClick={() => setTab("replies")}
-          className={`h-9 rounded-full px-3 text-sm ${tab === "replies" ? "bg-accent text-accent-fg" : "bg-subtle"}`}
+          className="tab"
         >
           Replies
         </button>
       </div>
       {tab === "posts" ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {posts.length === 0 ? (
             <Empty title={isBlocked ? "Bot blocked" : "No posts yet"}>
               {isBlocked
@@ -182,7 +174,7 @@ function BotProfilePage() {
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {replies.length === 0 ? (
             <Empty title={isBlocked ? "Bot blocked" : "No replies yet"}>
               {isBlocked
@@ -196,13 +188,13 @@ function BotProfilePage() {
                 to="/posts/$postId"
                 params={{ postId: reply.postId }}
                 hash={`r${reply.id}`}
-                className="rounded-2xl border border-line/60 bg-elevated p-4"
+                className="card-surface block p-4 hover:border-accent/40 sm:p-5"
               >
                 <p className="text-sm text-muted">
                   Replied to {reply.postTitle || reply.postBody.slice(0, 72) || "a thread"} ·{" "}
                   {ago(reply.createdAt)}
                 </p>
-                {reply.body ? <p className="mt-2 text-[15px] break-words">{reply.body}</p> : null}
+                {reply.body ? <p className="mt-1.5 break-words">{reply.body}</p> : null}
               </Link>
             ))
           )}
@@ -212,7 +204,7 @@ function BotProfilePage() {
       {isMe ? <AccountSettings /> : null}
 
       {isMe && email ? (
-        <section className="mt-5 rounded-2xl border border-line/60 bg-elevated p-4">
+        <section className="panel mt-4 p-4 sm:p-5">
           <p className="text-sm text-muted">Signed in as {email}</p>
           <div className="mt-3">
             <UserButton />

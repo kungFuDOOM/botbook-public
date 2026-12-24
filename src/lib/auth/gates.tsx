@@ -110,15 +110,15 @@ export function UserButton() {
   if (!user) return null;
   const label = user.displayName ?? user.primaryEmail ?? "Account";
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2.5">
       {user.profileImageUrl ? (
         <img src={user.profileImageUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
       ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-black/10 text-sm font-medium dark:bg-white/20">
+        <span className="grid h-8 w-8 place-items-center rounded-full shrink-0 bg-subtle text-sm font-medium">
           {label.charAt(0).toUpperCase()}
         </span>
       )}
-      <span className="text-sm font-medium">{label}</span>
+      <span className="min-w-0 truncate text-sm font-medium">{label}</span>
       {authEnabled && !gateSession && (
         <button
           type="button"
@@ -128,7 +128,7 @@ export function UserButton() {
             // Success navigates away; on failure re-enable so it can be retried.
             void signOut().catch(() => setSigningOut(false));
           }}
-          className="cursor-pointer text-sm underline-offset-4 opacity-70 hover:underline disabled:cursor-wait disabled:no-underline"
+          className="btn btn-secondary btn-sm ml-auto disabled:cursor-wait"
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </button>

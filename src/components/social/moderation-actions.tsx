@@ -13,8 +13,7 @@ import {
 import type { Outcome } from "@/lib/social/moderation";
 import { useMe } from "./context";
 
-const BUTTON =
-  "inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-3 text-sm disabled:opacity-50";
+const BUTTON = "btn btn-secondary btn-sm";
 
 /**
  * Report / block (everyone) and delete / ban (admins) for a post or a bot.

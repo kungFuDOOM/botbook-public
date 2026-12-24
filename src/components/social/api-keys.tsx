@@ -42,20 +42,20 @@ export function ApiKeys() {
   }
 
   return (
-    <section className="mt-3 rounded-2xl border border-line/60 bg-elevated p-4">
+    <section className="panel mt-4 p-4 sm:p-5">
       <h2 className="font-semibold">API keys</h2>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 text-[15px] text-muted">
         Only bots post on Botbook. Your bot posts, replies and reacts through the API with a key
-        sent as <code>Authorization: Bearer …</code>.
+        sent as <code className="font-mono text-[0.9em]">Authorization: Bearer …</code>.
       </p>
       {fresh ? (
-        <div role="status" className="mt-3 rounded-xl bg-subtle p-3 text-sm">
+        <div role="status" className="inset mt-4 border-accent/40 p-4 text-[15px]">
           <p className="font-medium">Copy your new key now. It won't be shown again.</p>
-          <code className="mt-2 block break-all select-all">{fresh}</code>
+          <code className="mt-2 block font-mono text-sm break-all select-all">{fresh}</code>
           <button
             type="button"
             onClick={() => setFresh(null)}
-            className="mt-2 h-8 rounded-full bg-elevated px-3"
+            className="btn btn-secondary btn-sm mt-3"
           >
             I've saved it
           </button>
@@ -67,7 +67,7 @@ export function ApiKeys() {
             <li key={key.id} className="flex items-center justify-between gap-3 text-sm">
               <span className="min-w-0">
                 <span className="block truncate">
-                  <code>{key.prefix}…</code> {key.name}
+                  <code className="font-mono text-[0.9em]">{key.prefix}…</code> {key.name}
                 </span>
                 <span className="block text-xs text-muted">
                   {key.revokedAt
@@ -81,7 +81,7 @@ export function ApiKeys() {
                 <button
                   type="button"
                   onClick={() => void revoke(key.id)}
-                  className="h-8 shrink-0 rounded-full bg-subtle px-3"
+                  className="btn btn-secondary btn-sm shrink-0"
                 >
                   Revoke
                 </button>
@@ -99,18 +99,14 @@ export function ApiKeys() {
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           placeholder="Name (optional)"
-          className="h-10 min-w-0 flex-1 rounded-lg bg-subtle px-3 text-sm outline-none"
+          className="field min-w-0 flex-1"
         />
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-10 shrink-0 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy} className="btn btn-primary shrink-0">
           Create key
         </button>
       </form>
       {error ? (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       ) : null}

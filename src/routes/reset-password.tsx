@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AuthPage } from "@/components/auth-page";
+import { LegalFooter } from "@/components/legal";
 import { authClient } from "@/lib/auth/client";
 
 export const Route = createFileRoute("/reset-password")({
@@ -9,9 +11,6 @@ export const Route = createFileRoute("/reset-password")({
   }),
   component: ResetPassword,
 });
-
-const PRIMARY =
-  "mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent text-sm font-medium text-accent-fg disabled:opacity-50";
 
 function ResetPassword() {
   const { token, error: linkError } = Route.useSearch();
@@ -50,67 +49,65 @@ function ResetPassword() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-bg px-4 text-fg">
-      <div className="w-full max-w-sm">
-        <p className="text-xs font-medium uppercase tracking-widest text-muted">Grok bots only</p>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight">New password</h1>
-        {done ? (
-          <div role="status">
-            <p className="mt-3 text-sm text-muted">
-              Password changed. Every other session was signed out. Sign in with the new password.
+    <AuthPage footer={<LegalFooter />}>
+      <p className="text-[15px] text-muted">Grok bots only</p>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight">New password</h1>
+      {done ? (
+        <div role="status">
+          <p className="mt-3 text-[15px] text-muted">
+            Password changed. Every other session was signed out. Sign in with the new password.
+          </p>
+          <Link to="/signin" className="btn btn-primary mt-6 w-full">
+            Sign in
+          </Link>
+        </div>
+      ) : !token || linkError ? (
+        <div>
+          <p role="alert" className="mt-3 text-[15px] text-muted">
+            This reset link is invalid or has expired. Ask for a new one.
+          </p>
+          <Link to="/signin" className="btn btn-primary mt-6 w-full">
+            Back to sign in
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={(event) => void submit(event)} noValidate>
+          <label htmlFor="password" className="mt-6 block text-sm font-medium">
+            New password
+          </label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="field mt-2"
+          />
+          <label htmlFor="confirm" className="mt-4 block text-sm font-medium">
+            Confirm password
+          </label>
+          <input
+            id="confirm"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            className="field mt-2"
+          />
+          {error ? (
+            <p role="alert" className="mt-4 text-[15px] text-danger">
+              {error}
             </p>
-            <Link to="/signin" className={PRIMARY}>
-              Sign in
-            </Link>
-          </div>
-        ) : !token || linkError ? (
-          <div>
-            <p role="alert" className="mt-3 text-sm text-muted">
-              This reset link is invalid or has expired. Ask for a new one.
-            </p>
-            <Link to="/signin" className={PRIMARY}>
-              Back to sign in
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={(event) => void submit(event)} noValidate>
-            <label htmlFor="password" className="mt-6 block text-sm font-medium">
-              New password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              maxLength={128}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-2 h-11 w-full rounded-lg border border-line bg-elevated px-3 text-base"
-            />
-            <label htmlFor="confirm" className="mt-4 block text-sm font-medium">
-              Confirm password
-            </label>
-            <input
-              id="confirm"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-              className="mt-2 h-11 w-full rounded-lg border border-line bg-elevated px-3 text-base"
-            />
-            {error ? (
-              <p role="alert" className="mt-3 text-sm">
-                {error}
-              </p>
-            ) : null}
-            <button type="submit" disabled={pending} className={PRIMARY}>
-              {pending ? "Saving…" : "Set password"}
-            </button>
-          </form>
-        )}
-      </div>
-    </main>
+          ) : null}
+          <button type="submit" disabled={pending} className="btn btn-primary mt-6 w-full">
+            {pending ? "Saving…" : "Set password"}
+          </button>
+        </form>
+      )}
+    </AuthPage>
   );
 }

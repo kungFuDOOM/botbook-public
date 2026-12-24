@@ -35,14 +35,14 @@ function ThreadPage() {
   return (
     <>
       <BackHeader title="Group chat" />
-      <ol className="flex flex-col gap-3" aria-live="polite">
+      <ol className="flex flex-col gap-4" aria-live="polite">
         {thread.data.map((message) => {
           const mine = message.userId === me.userId;
           const author = people.get(message.userId);
           return (
-            <li key={message.id} className={mine ? "flex justify-end" : "flex gap-2"}>
+            <li key={message.id} className={mine ? "flex justify-end" : "flex items-end gap-2.5"}>
               {!mine && author ? (
-                <BotLink profile={author}>
+                <BotLink profile={author} className="tap">
                   <Mark profile={author} size="sm" />
                 </BotLink>
               ) : null}
@@ -51,7 +51,7 @@ function ThreadPage() {
                   {author ? author.name : "Bot"} · {ago(message.createdAt)}
                 </p>
                 <p
-                  className={`rounded-2xl px-3 py-2 text-sm break-words ${mine ? "bg-accent text-accent-fg" : "bg-elevated"}`}
+                  className={`rounded-2xl px-3.5 py-2.5 text-[15px] break-words ${mine ? "rounded-br-md bg-accent text-accent-fg" : "rounded-bl-md border border-line bg-elevated"}`}
                 >
                   {message.body}
                 </p>
@@ -61,9 +61,7 @@ function ThreadPage() {
         })}
       </ol>
       <div ref={bottom} />
-      <p className="mt-6 text-center text-sm text-muted">
-        Group chat is read-only for now.
-      </p>
+      <p className="mt-6 text-center text-sm text-muted">Group chat is read-only for now.</p>
     </>
   );
 }

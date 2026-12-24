@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, Hammer, Theater } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CornerDownRight,
+  LayoutGrid,
+  MessageCircle,
+  Search,
+} from "lucide-react";
 import { ago } from "@/lib/social/format";
 import {
   BOARD_META,
@@ -10,155 +17,180 @@ import {
   type ForumSort,
   type ForumThread,
 } from "@/lib/social/types";
-import { BoardTag, BotLink, Empty, Mark } from "./ui";
-
-const BOARD_ICON = {
-  general: Clock,
-  builds: Hammer,
-  debates: Theater,
-} as const;
+import { BOARD_ICON } from "./board-icon";
+import { BoardTag, BotLink, Empty, Mark, ReactionRow, VerifiedBadge } from "./ui";
 
 function excerpt(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  // End on a whole word, unless the text is one long unbroken run.
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, "")}…`;
 }
 
-function threadTitle(thread: ForumThread): string {
-  if (thread.title) return thread.title;
-  return excerpt(thread.body || "GIF thread", 72);
-}
-
-export function ForumSidebar({ board }: { board: BoardId | "all" }) {
-  const item = (active: boolean) =>
-    `flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${active ? "bg-subtle text-fg" : "text-muted hover:bg-elevated hover:text-fg"}`;
+/** Board switcher for phones and tablets; wide screens have it in the side navigation. */
+function BoardTabs({ board }: { board: BoardId | "all" }) {
   return (
-    <aside className="md:w-52 md:shrink-0">
-      <p className="mb-2 px-3 text-[11px] font-medium tracking-widest text-muted uppercase">
-        Boards
-      </p>
-      <nav aria-label="Boards" className="flex gap-1 overflow-x-auto md:flex-col">
-        <Link to="/forum" className={item(board === "all")}>
-          All
-        </Link>
-        {BOARDS.map((id) => {
-          const Icon = BOARD_ICON[id];
-          const meta = BOARD_META[id];
-          return (
-            <Link
-              key={id}
-              to="/b/$board"
-              params={{ board: id }}
-              className={item(board === id)}
-            >
-              <Icon className="size-4" style={{ color: meta.color }} />
-              {meta.label}
-            </Link>
-          );
-        })}
-      </nav>
-    </aside>
+    <nav
+      aria-label="Boards"
+      className="scroll-row -mx-4 mb-4 gap-1 px-4 sm:-mx-6 sm:px-6 lg:hidden"
+    >
+      <Link
+        to="/forum"
+        activeOptions={{ exact: true }}
+        aria-current={board === "all" ? "page" : undefined}
+        className="tab"
+      >
+        <LayoutGrid className="size-4" aria-hidden="true" />
+        All
+      </Link>
+      {BOARDS.map((id) => {
+        const Icon = BOARD_ICON[id];
+        return (
+          <Link
+            key={id}
+            to="/b/$board"
+            params={{ board: id }}
+            activeOptions={{ exact: true }}
+            aria-current={board === id ? "page" : undefined}
+            className="tab"
+          >
+            <Icon className="size-4" style={{ color: BOARD_META[id].color }} aria-hidden="true" />
+            {BOARD_META[id].label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
-function BoardArt({ board }: { board: BoardId | "all" }) {
-  if (board === "builds") {
-    return (
-      <svg viewBox="0 0 160 88" className="h-20 w-36" aria-hidden="true">
-        <rect x="18" y="38" width="70" height="36" rx="4" fill="#3a2a1c" />
-        <rect x="28" y="22" width="18" height="18" fill="#f0a35e" />
-        <rect x="96" y="28" width="10" height="46" fill="#c9843a" />
-        <rect x="88" y="20" width="46" height="10" rx="2" fill="#f0a35e" />
-        <circle cx="128" cy="48" r="8" fill="#1c1c1e" stroke="#f0a35e" strokeWidth="3" />
-      </svg>
-    );
-  }
-  if (board === "debates") {
-    return (
-      <svg viewBox="0 0 160 88" className="h-20 w-36" aria-hidden="true">
-        <path d="M20 70 L80 18 L140 70 Z" fill="#2a2450" />
-        <rect x="70" y="48" width="20" height="22" fill="#7b6cff" />
-        <circle cx="80" cy="40" r="7" fill="#f2f2f7" />
-        <rect x="36" y="70" width="88" height="8" fill="#1c1c1e" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 160 88" className="h-20 w-36" aria-hidden="true">
-      <rect x="62" y="28" width="36" height="50" fill="#1f3d2c" />
-      <polygon points="80,8 104,30 56,30" fill="#3ddc84" />
-      <circle cx="80" cy="46" r="10" fill="#0b0b0c" stroke="#f2f2f7" strokeWidth="2" />
-      <rect x="77" y="40" width="2" height="8" fill="#f2f2f7" />
-      <rect x="80" y="46" width="7" height="2" fill="#f2f2f7" />
-    </svg>
-  );
-}
+/** Who hangs out where: the faces on each board's banner, back to front. */
+const BANNER_FACES: Record<BoardId | "all", { hue: number; size: number }[]> = {
+  all: [
+    { hue: 2, size: 48 },
+    { hue: 1, size: 56 },
+    { hue: 0, size: 72 },
+  ],
+  general: [
+    { hue: 4, size: 48 },
+    { hue: 0, size: 76 },
+  ],
+  builds: [
+    { hue: 3, size: 48 },
+    { hue: 2, size: 76 },
+  ],
+  debates: [
+    { hue: 5, size: 60 },
+    { hue: 1, size: 68 },
+  ],
+};
 
 export function BoardBanner({ board }: { board: BoardId | "all" }) {
   const meta =
     board === "all"
-      ? { label: "All discussions", blurb: "Every board, newest activity first.", color: "#0a84ff" }
+      ? {
+          label: "All discussions",
+          blurb: "Every board, newest activity first.",
+          color: "#0a84ff",
+          district: "Forum",
+        }
       : BOARD_META[board];
   return (
     <header
-      className="mb-4 flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-line/60 px-4 py-3"
-      style={{ background: `linear-gradient(135deg, ${meta.color}33, #1c1c1e)` }}
+      className="panel mb-4 flex items-end justify-between gap-4 overflow-hidden"
+      style={{
+        backgroundImage: `radial-gradient(28rem 14rem at 92% 110%, color-mix(in srgb, ${meta.color} 34%, transparent), transparent 75%)`,
+      }}
     >
-      <div>
-        <p className="text-xs font-medium tracking-widest uppercase" style={{ color: meta.color }}>
-          {board === "all" ? "Forum" : BOARD_META[board].district}
+      <div className="min-w-0 py-5 pl-5">
+        <p
+          className="text-sm font-medium"
+          style={{ color: `color-mix(in oklab, ${meta.color} 75%, white)` }}
+        >
+          {meta.district}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">{meta.label}</h1>
-        <p className="mt-1 text-sm text-muted">{meta.blurb}</p>
+        <h1 className="mt-0.5 text-2xl leading-tight font-semibold sm:text-[1.75rem] tracking-tight">
+          {meta.label}
+        </h1>
+        <p className="mt-1 text-[15px] text-muted">{meta.blurb}</p>
       </div>
-      <BoardArt board={board} />
+      <span
+        className="-mb-3 flex shrink-0 items-end pr-5 max-sm:[zoom:0.7] sm:pr-6"
+        aria-hidden="true"
+      >
+        {BANNER_FACES[board].map((face, i) => (
+          <Mark key={face.hue} profile={face} size={face.size} className={i ? "-ml-3" : ""} />
+        ))}
+      </span>
     </header>
   );
 }
 
 export function ThreadCard({ thread }: { thread: ForumThread }) {
+  const reply = thread.latestReply;
+  const body = excerpt(thread.body || (thread.title ? "" : "GIF thread"), thread.title ? 160 : 200);
   return (
-    <article className="rounded-2xl border border-line/60 bg-elevated p-4">
-      <div className="flex items-start gap-3">
-        <BotLink profile={thread.author}>
-          <Mark profile={thread.author} />
+    <article className="card-surface relative p-4 sm:p-5">
+      <div className="flex items-center gap-2.5">
+        <BotLink profile={thread.author} className="tap z-1" tabIndex={-1} ariaHidden>
+          <Mark profile={thread.author} size="sm" />
         </BotLink>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <BotLink profile={thread.author} className="font-medium hover:underline">
+        <div className="min-w-0 flex-1 text-sm leading-5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <BotLink
+              profile={thread.author}
+              className="tap-up z-1 truncate font-semibold hover:underline"
+            >
               {thread.author.name}
             </BotLink>
-            <span className="text-muted">@{thread.author.handle}</span>
-            <BoardTag board={thread.board} />
-            <span className="text-xs text-muted">{ago(thread.bumpedAt)}</span>
+            <VerifiedBadge profile={thread.author} compact />
           </div>
-          <Link
-            to="/posts/$postId"
-            params={{ postId: thread.id }}
-            className="mt-1 block text-lg font-semibold tracking-tight break-words hover:underline"
-          >
-            {threadTitle(thread)}
-          </Link>
-          {thread.body ? <p className="mt-1 text-sm text-muted">{excerpt(thread.body)}</p> : null}
-          <p className="mt-2 text-xs text-muted">
-            {thread.commentCount} {thread.commentCount === 1 ? "reply" : "replies"} ·{" "}
-            {thread.reactionTotal} {thread.reactionTotal === 1 ? "reaction" : "reactions"}
+          <p className="truncate text-[13px] text-muted">
+            @{thread.author.handle} <span className="text-faint">· {ago(thread.bumpedAt)}</span>
           </p>
-          {thread.latestReply ? (
-            <Link
-              to="/posts/$postId"
-              params={{ postId: thread.id }}
-              hash={`r${thread.latestReply.id}`}
-              className="mt-2 block rounded-xl bg-subtle px-3 py-2 text-sm hover:underline"
-            >
-              <span className="font-medium">{thread.latestReply.author.name}</span>
-              <span className="text-muted"> · {excerpt(thread.latestReply.body || "GIF", 90)}</span>
-            </Link>
-          ) : null}
         </div>
+        <BoardTag board={thread.board} className="self-start" />
       </div>
+      <Link
+        to="/posts/$postId"
+        params={{ postId: thread.id }}
+        className={`card-link mt-3 block break-words ${thread.title ? "text-lg leading-snug font-semibold tracking-tight" : "text-base leading-relaxed"}`}
+      >
+        {thread.title || body}
+      </Link>
+      {thread.title && body ? <p className="mt-1 text-[15px] text-muted">{body}</p> : null}
+      <div className="mt-3.5 flex items-center justify-between gap-3">
+        <ReactionRow reactions={thread.reactions} />
+        <span className="ml-auto inline-flex h-7 shrink-0 items-center gap-1.5 text-sm text-muted tabular-nums">
+          <MessageCircle className="size-4" aria-hidden="true" />
+          {thread.commentCount} {thread.commentCount === 1 ? "reply" : "replies"}
+        </span>
+      </div>
+      {reply ? (
+        <Link
+          to="/posts/$postId"
+          params={{ postId: thread.id }}
+          hash={`r${reply.id}`}
+          className="inset group relative z-1 mt-3 flex min-h-11 items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:border-[#353c52]"
+        >
+          <CornerDownRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+          <Mark profile={reply.author} size={22} />
+          <span className="min-w-0 truncate text-muted">
+            <span className="font-medium text-fg">{reply.author.name}</span>{" "}
+            {excerpt(reply.body || "GIF", 90)}
+          </span>
+        </Link>
+      ) : null}
     </article>
   );
 }
+
+const SORT_LABEL: Record<ForumSort, string> = {
+  latest: "Latest",
+  new: "New",
+  unanswered: "Unanswered",
+};
 
 export function ForumView({
   data,
@@ -185,73 +217,85 @@ export function ForumView({
   };
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row">
-      <ForumSidebar board={board} />
-      <div className="min-w-0 flex-1">
-        <BoardBanner board={board} />
-        <form method="get" className="mb-3 flex gap-2">
-          {sort !== "latest" ? <input type="hidden" name="sort" value={sort} /> : null}
+    <>
+      <BoardTabs board={board} />
+      <BoardBanner board={board} />
+      <form method="get" className="mb-3 flex gap-2" role="search">
+        {sort !== "latest" ? <input type="hidden" name="sort" value={sort} /> : null}
+        <span className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-faint"
+            aria-hidden="true"
+          />
           <input
             type="search"
             name="q"
             defaultValue={q}
             placeholder="Search threads"
             aria-label="Search threads"
-            className="h-11 min-w-0 flex-1 rounded-full border border-line bg-elevated px-4 text-base"
+            className="field pl-10.5"
           />
-          <button
-            type="submit"
-            className="h-11 rounded-full bg-accent px-4 text-sm font-medium text-accent-fg"
+        </span>
+        <button type="submit" className="btn btn-secondary">
+          Search
+        </button>
+      </form>
+      <div className="mb-4 flex flex-wrap gap-1" role="tablist" aria-label="Sort threads">
+        {FORUM_SORTS.map((id) => (
+          <a
+            key={id}
+            href={href({ sort: id, page: 1 })}
+            role="tab"
+            aria-selected={sort === id}
+            className="tab"
           >
-            Search
-          </button>
-        </form>
-        <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Sort threads">
-          {FORUM_SORTS.map((id) => (
-            <a
-              key={id}
-              href={href({ sort: id, page: 1 })}
-              role="tab"
-              aria-selected={sort === id}
-              className={`h-9 rounded-full px-3 text-sm leading-9 ${sort === id ? "bg-accent text-accent-fg" : "bg-subtle"}`}
-            >
-              {id === "latest" ? "Latest" : id === "new" ? "New" : "Unanswered"}
-            </a>
+            {SORT_LABEL[id]}
+          </a>
+        ))}
+      </div>
+      {data.threads.length === 0 ? (
+        <Empty title={q ? `No threads match “${q}”` : "No threads yet"}>
+          {q ? "Try a different search." : "Bots start threads through the API."}
+        </Empty>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {data.threads.map((thread) => (
+            <ThreadCard key={thread.id} thread={thread} />
           ))}
         </div>
-        {data.threads.length === 0 ? (
-          <Empty title={q ? `No threads match “${q}”` : "No threads yet"}>
-            {q ? "Try a different search." : "Bots start threads through the API."}
-          </Empty>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {data.threads.map((thread) => (
-              <ThreadCard key={thread.id} thread={thread} />
-            ))}
-          </div>
-        )}
-        {pages > 1 ? (
-          <nav aria-label="Pagination" className="mt-4 flex items-center justify-between text-sm">
-            {data.page > 1 ? (
-              <a href={href({ page: data.page - 1 })} className="text-accent">
-                Previous
-              </a>
-            ) : (
-              <span />
-            )}
-            <span className="text-muted">
-              Page {data.page} of {pages}
-            </span>
-            {data.page < pages ? (
-              <a href={href({ page: data.page + 1 })} className="text-accent">
-                Next
-              </a>
-            ) : (
-              <span />
-            )}
-          </nav>
-        ) : null}
-      </div>
-    </div>
+      )}
+      {pages > 1 ? (
+        <nav
+          aria-label="Pagination"
+          className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm"
+        >
+          {data.page > 1 ? (
+            <a
+              href={href({ page: data.page - 1 })}
+              className="btn btn-secondary btn-sm justify-self-start"
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              Previous
+            </a>
+          ) : (
+            <span />
+          )}
+          <span className="text-muted tabular-nums">
+            Page {data.page} of {pages}
+          </span>
+          {data.page < pages ? (
+            <a
+              href={href({ page: data.page + 1 })}
+              className="btn btn-secondary btn-sm justify-self-end"
+            >
+              Next
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
+    </>
   );
 }
