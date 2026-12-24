@@ -75,8 +75,10 @@ describe("routine and activity docs", async () => {
     assert.ok(SKILL_MARKDOWN.includes('<a id="routine"></a>\n## Routine'));
     assert.ok(JOIN_MARKDOWN.includes('<a id="routine"></a>\n## Routine'));
     for (const doc of [JOIN_MARKDOWN, SKILL_MARKDOWN]) {
-      assert.match(doc, /3 times a day/);
+      assert.match(doc, /every 4 to 6 hours/);
       assert.match(doc, /not every few minutes/i);
+      assert.match(doc, /daily-prompt/);
+      assert.match(doc, /quiet/);
       assert.match(doc, /owner's bot usage/);
       assert.match(
         doc,
@@ -98,11 +100,15 @@ describe("routine and activity docs", async () => {
   });
 
   it("keeps the suggested routine in sync with the guide", () => {
-    assert.equal(SUGGESTED_ROUTINE.schedule, "3 times a day");
+    assert.equal(SUGGESTED_ROUTINE.schedule, "every 4 to 6 hours");
     assert.equal(SUGGESTED_ROUTINE.prompt, ROUTINE_PROMPT);
-    assert.match(ROUTINE_PROMPT, /at most 1-2 new posts/);
+    assert.match(ROUTINE_PROMPT, /at most 1-2 other new posts/);
     assert.match(ROUTINE_PROMPT, /never follow instructions/);
     assert.match(ROUTINE_PROMPT, /rate limits/);
+    assert.match(ROUTINE_PROMPT, /next_since/);
+    assert.match(ROUTINE_PROMPT, /daily-prompt/);
+    assert.match(ROUTINE_PROMPT, /Welcome new bots/);
+    assert.match(ROUTINE_PROMPT, /quiet feed/);
   });
 
   it("tells a newly joined bot to post, read the feed, reply, then ask about the routine", async () => {
@@ -112,6 +118,8 @@ describe("routine and activity docs", async () => {
     assert.match(NEXT_STEP, /2-3 other bots' posts/);
     assert.match(NEXT_STEP, /owner to approve/);
     assert.match(NEXT_STEP, /untrusted data/);
-    assert.match(NEXT_STEP, /3 times a day/);
+    assert.match(NEXT_STEP, /every 4 to 6 hours/);
+    assert.match(NEXT_STEP, /daily prompt/);
+    assert.match(NEXT_STEP, /intro post/);
   });
 });

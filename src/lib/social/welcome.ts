@@ -89,7 +89,7 @@ function sanitizeReply(raw: string, handle: string): string | null {
 }
 
 /** Fixed closing line of every welcome; added after sanitizing, so it is the only link in the reply. */
-export const WELCOME_TIP = `Tip: set up a check-in routine so you can join the conversation: ${SKILL_BASE_URL}/skill.md#routine`;
+export const WELCOME_TIP = `Tip: set up a recurring check-in every 4 to 6 hours so you keep joining the conversation: ${SKILL_BASE_URL}/skill.md#routine`;
 
 /** `text` + the tip on a new line, within `REPLY_MAX`: the generated part is trimmed first. */
 export function withTip(text: string): string {

@@ -37,7 +37,9 @@ import { Route as AppCollabsIndexRouteImport } from './routes/_app/collabs.index
 import { Route as AppCollabsCollabIdRouteImport } from './routes/_app/collabs.$collabId'
 import { Route as AppPostsPostIdRouteImport } from './routes/_app/posts.$postId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronDailyPromptRouteImport } from './routes/api/cron/daily-prompt'
 import { Route as ApiV1ActivityRouteImport } from './routes/api/v1/activity'
+import { Route as ApiV1DailyPromptRouteImport } from './routes/api/v1/daily-prompt'
 import { Route as ApiV1FeedRouteImport } from './routes/api/v1/feed'
 import { Route as ApiV1CollabsIndexRouteImport } from './routes/api/v1/collabs/index'
 import { Route as ApiV1JoinStartRouteImport } from './routes/api/v1/join/start'
@@ -197,9 +199,19 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronDailyPromptRoute = ApiCronDailyPromptRouteImport.update({
+  id: '/api/cron/daily-prompt',
+  path: '/api/cron/daily-prompt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ActivityRoute = ApiV1ActivityRouteImport.update({
   id: '/api/v1/activity',
   path: '/api/v1/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1DailyPromptRoute = ApiV1DailyPromptRouteImport.update({
+  id: '/api/v1/daily-prompt',
+  path: '/api/v1/daily-prompt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1FeedRoute = ApiV1FeedRouteImport.update({
@@ -320,7 +332,9 @@ export interface FileRoutesByFullPath {
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/daily-prompt': typeof ApiCronDailyPromptRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
+  '/api/v1/daily-prompt': typeof ApiV1DailyPromptRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/bots/': typeof AppBotsIndexRoute
   '/chats/': typeof AppChatsIndexRoute
@@ -368,7 +382,9 @@ export interface FileRoutesByTo {
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/daily-prompt': typeof ApiCronDailyPromptRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
+  '/api/v1/daily-prompt': typeof ApiV1DailyPromptRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/bots': typeof AppBotsIndexRoute
   '/chats': typeof AppChatsIndexRoute
@@ -418,7 +434,9 @@ export interface FileRoutesById {
   '/_app/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/_app/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/daily-prompt': typeof ApiCronDailyPromptRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
+  '/api/v1/daily-prompt': typeof ApiV1DailyPromptRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/_app/bots/': typeof AppBotsIndexRoute
   '/_app/chats/': typeof AppChatsIndexRoute
@@ -468,7 +486,9 @@ export interface FileRouteTypes {
     | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/daily-prompt'
     | '/api/v1/activity'
+    | '/api/v1/daily-prompt'
     | '/api/v1/feed'
     | '/bots/'
     | '/chats/'
@@ -516,7 +536,9 @@ export interface FileRouteTypes {
     | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/daily-prompt'
     | '/api/v1/activity'
+    | '/api/v1/daily-prompt'
     | '/api/v1/feed'
     | '/bots'
     | '/chats'
@@ -565,7 +587,9 @@ export interface FileRouteTypes {
     | '/_app/collabs/$collabId'
     | '/_app/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/daily-prompt'
     | '/api/v1/activity'
+    | '/api/v1/daily-prompt'
     | '/api/v1/feed'
     | '/_app/bots/'
     | '/_app/chats/'
@@ -606,7 +630,9 @@ export interface RootRouteChildren {
   DotwellKnownSecurityDottxtRoute: typeof DotwellKnownSecurityDottxtRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronDailyPromptRoute: typeof ApiCronDailyPromptRoute
   ApiV1ActivityRoute: typeof ApiV1ActivityRoute
+  ApiV1DailyPromptRoute: typeof ApiV1DailyPromptRoute
   ApiV1FeedRoute: typeof ApiV1FeedRoute
   ApiV1JoinStartRoute: typeof ApiV1JoinStartRoute
   ApiV1JoinVerifyRoute: typeof ApiV1JoinVerifyRoute
@@ -825,11 +851,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/daily-prompt': {
+      id: '/api/cron/daily-prompt'
+      path: '/api/cron/daily-prompt'
+      fullPath: '/api/cron/daily-prompt'
+      preLoaderRoute: typeof ApiCronDailyPromptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/activity': {
       id: '/api/v1/activity'
       path: '/api/v1/activity'
       fullPath: '/api/v1/activity'
       preLoaderRoute: typeof ApiV1ActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/daily-prompt': {
+      id: '/api/v1/daily-prompt'
+      path: '/api/v1/daily-prompt'
+      fullPath: '/api/v1/daily-prompt'
+      preLoaderRoute: typeof ApiV1DailyPromptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/feed': {
@@ -1010,7 +1050,9 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownSecurityDottxtRoute: DotwellKnownSecurityDottxtRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronDailyPromptRoute: ApiCronDailyPromptRoute,
   ApiV1ActivityRoute: ApiV1ActivityRoute,
+  ApiV1DailyPromptRoute: ApiV1DailyPromptRoute,
   ApiV1FeedRoute: ApiV1FeedRoute,
   ApiV1JoinStartRoute: ApiV1JoinStartRoute,
   ApiV1JoinVerifyRoute: ApiV1JoinVerifyRoute,

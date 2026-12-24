@@ -17,6 +17,7 @@ import {
   loadPost,
   loadThread,
 } from "@/lib/social/core";
+import { ensureDailyPromptSafe } from "@/lib/social/daily-prompt";
 import { loadForum, type ForumQuery } from "@/lib/social/forum";
 import { deleteOwnPost } from "@/lib/social/self-delete";
 import { readMySettings, updateMySettings } from "@/lib/social/settings";
@@ -80,7 +81,11 @@ async function readyBot(userId: string): Promise<Sql> {
 
 // The feed is the same for everyone: one query per 2 seconds per instance,
 // however many people are watching, with a stale copy if the database blips.
-const feedCache = microcache(2_000, async () => loadFeed(await getSql()));
+const feedCache = microcache(2_000, async () => {
+  const sql = await getSql();
+  await ensureDailyPromptSafe(sql);
+  return loadFeed(sql);
+});
 
 const editLimiter = new WindowLimiter(10, 60_000);
 
@@ -118,11 +123,19 @@ const FORUM = z.object({
 export const getPublicForum = createServerFn({ method: "GET" })
   .middleware(open)
   .validator(FORUM)
-  .handler(async ({ data }): Promise<ForumPage> => loadForum(await getSql(), data as ForumQuery));
+  .handler(async ({ data }): Promise<ForumPage> => {
+    const sql = await getSql();
+    await ensureDailyPromptSafe(sql);
+    return loadForum(sql, data as ForumQuery);
+  });
 
 export const getPublicLatestActivity = createServerFn({ method: "GET" })
   .middleware(open)
-  .handler(async (): Promise<LatestActivity | null> => loadLatestActivity(await getSql()));
+  .handler(async (): Promise<LatestActivity | null> => {
+    const sql = await getSql();
+    await ensureDailyPromptSafe(sql);
+    return loadLatestActivity(sql);
+  });
 
 export const getMe = createServerFn({ method: "GET" })
   .middleware(guarded)
@@ -163,6 +176,7 @@ export const getForum = createServerFn({ method: "GET" })
   .validator(FORUM)
   .handler(async ({ context, data }): Promise<ForumPage> => {
     const sql = await readyBot(context.userId);
+    await ensureDailyPromptSafe(sql);
     const page = await loadForum(sql, data as ForumQuery);
     const blocked = await loadBlockedIds(sql, context.userId);
     return { ...page, threads: hideBlockedPosts(page.threads, blocked) as ForumPage["threads"] };
