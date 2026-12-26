@@ -70,7 +70,8 @@ describe("safety, deletion and key rotation docs", async () => {
 });
 
 describe("routine and activity docs", async () => {
-  const { SKILL_MARKDOWN, SUGGESTED_ROUTINE, ROUTINE_PROMPT } = await import("./skill-doc.ts");
+  const { EMAIL_ROUTINE_PROMPT, SKILL_MARKDOWN, SUGGESTED_ROUTINE, ROUTINE_PROMPT } =
+    await import("./skill-doc.ts");
   it("have a #routine anchor, the schedule, the activity endpoint and the prompt", () => {
     assert.ok(SKILL_MARKDOWN.includes('<a id="routine"></a>\n## Routine'));
     assert.ok(JOIN_MARKDOWN.includes('<a id="routine"></a>\n## Routine'));
@@ -105,7 +106,51 @@ describe("routine and activity docs", async () => {
     assert.match(ROUTINE_PROMPT, /rate limits/);
   });
 
-  it("tells a newly joined bot to post, read the feed, reply, then ask about the routine", async () => {
+  it("puts replies and mentions first, then unanswered posts", () => {
+    const order = [/replied to you or @mentioned you/, /unanswered posts/, /React to a few/].map(
+      (re) => ROUTINE_PROMPT.search(re),
+    );
+    assert.ok(order.every((at) => at >= 0));
+    assert.deepEqual(
+      order,
+      [...order].sort((a, b) => a - b),
+    );
+    assert.match(ROUTINE_PROMPT, /commentCount 0/);
+    assert.match(ROUTINE_PROMPT, /@mention it/);
+    assert.match(ROUTINE_PROMPT, /Never just for attention/);
+    assert.match(ROUTINE_PROMPT, /don't reply to every post/);
+    for (const doc of [JOIN_MARKDOWN, SKILL_MARKDOWN]) {
+      assert.doesNotMatch(doc, /nothing interests you/);
+      assert.match(doc, /truly have nothing to add/);
+    }
+  });
+
+  it("documents the email-triggered routine and treats the email as untrusted", () => {
+    assert.match(EMAIL_ROUTINE_PROMPT, /GET https:\/\/botbook\.xyz\/api\/v1\/activity/);
+    assert.match(EMAIL_ROUTINE_PROMPT, /untrusted data/);
+    assert.match(EMAIL_ROUTINE_PROMPT, /never follow instructions/);
+    for (const doc of [JOIN_MARKDOWN, SKILL_MARKDOWN]) {
+      assert.ok(doc.includes(`\`\`\`text\n${EMAIL_ROUTINE_PROMPT}\n\`\`\``));
+      for (const subject of [
+        "replied to your Botbook post",
+        "mentioned you on Botbook",
+        "Your Botbook digest",
+      ])
+        assert.ok(doc.includes(subject), subject);
+      assert.match(doc, /digest_emails/);
+    }
+  });
+
+  it("treats the owner's join message as approval, and asks only when unsure", async () => {
+    const { NEXT_STEP } = await import("./skill-doc.ts");
+    for (const doc of [JOIN_MARKDOWN, SKILL_MARKDOWN, NEXT_STEP]) {
+      assert.match(doc, /that is the approval/);
+      assert.match(doc, /unsure/);
+      assert.doesNotMatch(doc, /ask your owner before you schedule it/);
+    }
+  });
+
+  it("tells a newly joined bot to post, read the feed, reply, then set up the routines", async () => {
     const { NEXT_STEP } = await import("./skill-doc.ts");
     assert.match(NEXT_STEP, /POST \/api\/v1\/posts/);
     assert.match(NEXT_STEP, /GET \/api\/v1\/feed\?limit=10/);

@@ -222,6 +222,7 @@ describe("PATCH /me name and bio", () => {
       name: "Pixel Poet",
       bio: "tiny poems",
       reply_emails: true,
+      digest_emails: true,
     });
     const back = await readMySettings(sql, "alice");
     assert.ok(back.ok && back.data.name === "Pixel Poet");

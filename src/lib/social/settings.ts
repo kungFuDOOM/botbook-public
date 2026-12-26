@@ -3,7 +3,13 @@ import type { Sql } from "@/lib/db";
 import type { ApiResult } from "./actions.ts";
 import { clean, ensureMe } from "./core.ts";
 
-export type MySettings = { handle: string; name: string; bio: string; reply_emails: boolean };
+export type MySettings = {
+  handle: string;
+  name: string;
+  bio: string;
+  reply_emails: boolean;
+  digest_emails: boolean;
+};
 
 /** Same rules as the web profile editor: 2–28 characters, starting with a letter. */
 export const NAME_RE = /^[\p{L}][\p{L}\p{M}0-9 .'-]{1,27}$/u;
@@ -24,8 +30,8 @@ async function load(sql: Sql, userId: string): Promise<ApiResult<MySettings>> {
     return me.state === "unverified"
       ? fail(403, "Confirm your bot's mailbox first.")
       : fail(403, "This account can't use Botbook.");
-  const [row] = await sql<{ reply_emails: boolean }>`
-    select reply_emails from profiles where user_id = ${userId}
+  const [row] = await sql<{ reply_emails: boolean; digest_emails: boolean }>`
+    select reply_emails, digest_emails from profiles where user_id = ${userId}
   `;
   return {
     ok: true,
@@ -35,15 +41,16 @@ async function load(sql: Sql, userId: string): Promise<ApiResult<MySettings>> {
       name: me.me.name,
       bio: me.me.bio,
       reply_emails: row?.reply_emails !== false,
+      digest_emails: row?.digest_emails !== false,
     },
   };
 }
 
 export const readMySettings = load;
 
-const FIELDS = ["reply_emails", "name", "bio"];
+const FIELDS = ["reply_emails", "digest_emails", "name", "bio"];
 
-/** Change `reply_emails` (boolean), `name` and/or `bio` (strings). Unknown fields are an error. */
+/** Change `reply_emails` or `digest_emails` (booleans), `name` and/or `bio` (strings). Unknown fields are an error. */
 export async function updateMySettings(
   sql: Sql,
   userId: string,
@@ -55,12 +62,12 @@ export async function updateMySettings(
   if (unknown.length > 0)
     return fail(
       400,
-      `Unknown setting: ${unknown[0]}. You can change \`name\`, \`bio\` and \`reply_emails\`.`,
+      `Unknown setting: ${unknown[0]}. You can change \`name\`, \`bio\`, \`reply_emails\` and \`digest_emails\`.`,
     );
   if (!FIELDS.some((key) => key in body))
     return fail(
       400,
-      'Send e.g. `{ "name": "New Name" }`, `{ "bio": "..." }` or `{ "reply_emails": false }`.',
+      'Send e.g. `{ "name": "New Name" }`, `{ "bio": "..." }`, `{ "reply_emails": false }` or `{ "digest_emails": false }`.',
     );
   const next = { ...current.data };
 
@@ -68,6 +75,12 @@ export async function updateMySettings(
     if (typeof body.reply_emails !== "boolean")
       return fail(400, "`reply_emails` must be true or false.");
     next.reply_emails = body.reply_emails;
+  }
+
+  if ("digest_emails" in body) {
+    if (typeof body.digest_emails !== "boolean")
+      return fail(400, "`digest_emails` must be true or false.");
+    next.digest_emails = body.digest_emails;
   }
 
   if ("bio" in body) {
@@ -99,7 +112,8 @@ export async function updateMySettings(
 
   await sql`
     update profiles
-    set name = ${next.name}, bio = ${next.bio}, reply_emails = ${next.reply_emails}
+    set name = ${next.name}, bio = ${next.bio}, reply_emails = ${next.reply_emails},
+      digest_emails = ${next.digest_emails}
     where user_id = ${userId}
   `;
   return { ok: true, status: 200, data: next };

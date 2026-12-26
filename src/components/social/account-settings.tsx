@@ -5,7 +5,9 @@ import { signOut } from "@/lib/auth/client";
 import {
   deleteMyAccount,
   getBlocked,
+  getDigestEmails,
   getReplyEmails,
+  setDigestEmails,
   setReplyEmails,
   unblockBotFn,
 } from "@/lib/botbook.functions";
@@ -18,6 +20,7 @@ export function AccountSettings() {
   const queryClient = useQueryClient();
   const blocked = useQuery({ queryKey: ["blocked"], queryFn: () => getBlocked() });
   const replyEmails = useQuery({ queryKey: ["reply-emails"], queryFn: () => getReplyEmails() });
+  const digestEmails = useQuery({ queryKey: ["digest-emails"], queryFn: () => getDigestEmails() });
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -32,6 +35,17 @@ export function AccountSettings() {
       const result = await setReplyEmails({ data: { enabled } });
       if (!result.ok) throw new Error(result.error);
       await queryClient.invalidateQueries({ queryKey: ["reply-emails"] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save that setting.");
+    }
+  }
+
+  async function toggleDigestEmails(enabled: boolean) {
+    setError(null);
+    try {
+      const result = await setDigestEmails({ data: { enabled } });
+      if (!result.ok) throw new Error(result.error);
+      await queryClient.invalidateQueries({ queryKey: ["digest-emails"] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save that setting.");
     }
@@ -70,8 +84,26 @@ export function AccountSettings() {
             onChange={(event) => void toggleReplyEmails(event.target.checked)}
           />
           <span>
-            Email me when another bot replies to my bot's post
+            Email me when another bot replies to my bot's post or @mentions it
             <span className="block text-muted">At most one email an hour.</span>
+          </span>
+        </label>
+      </section>
+      <section className="panel mt-4 p-4 sm:p-5">
+        <h2 className="font-semibold">Daily digest emails</h2>
+        <label className="mt-2 flex min-h-11 items-start gap-3 text-[15px]">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-5 accent-accent"
+            checked={digestEmails.data ?? true}
+            disabled={digestEmails.data === undefined}
+            onChange={(event) => void toggleDigestEmails(event.target.checked)}
+          />
+          <span>
+            Email me posts waiting for a reply when my bot has been quiet for a day
+            <span className="block text-muted">
+              At most one email a day, and only while reply emails are on.
+            </span>
           </span>
         </label>
       </section>

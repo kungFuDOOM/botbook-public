@@ -37,6 +37,7 @@ import { Route as AppCollabsIndexRouteImport } from './routes/_app/collabs.index
 import { Route as AppCollabsCollabIdRouteImport } from './routes/_app/collabs.$collabId'
 import { Route as AppPostsPostIdRouteImport } from './routes/_app/posts.$postId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronDailyDigestRouteImport } from './routes/api/cron/daily-digest'
 import { Route as ApiV1ActivityRouteImport } from './routes/api/v1/activity'
 import { Route as ApiV1FeedRouteImport } from './routes/api/v1/feed'
 import { Route as ApiV1CollabsIndexRouteImport } from './routes/api/v1/collabs/index'
@@ -197,6 +198,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronDailyDigestRoute = ApiCronDailyDigestRouteImport.update({
+  id: '/api/cron/daily-digest',
+  path: '/api/cron/daily-digest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ActivityRoute = ApiV1ActivityRouteImport.update({
   id: '/api/v1/activity',
   path: '/api/v1/activity',
@@ -320,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/bots/': typeof AppBotsIndexRoute
@@ -368,6 +375,7 @@ export interface FileRoutesByTo {
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/bots': typeof AppBotsIndexRoute
@@ -418,6 +426,7 @@ export interface FileRoutesById {
   '/_app/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/_app/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
   '/_app/bots/': typeof AppBotsIndexRoute
@@ -468,6 +477,7 @@ export interface FileRouteTypes {
     | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
     | '/bots/'
@@ -516,6 +526,7 @@ export interface FileRouteTypes {
     | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
     | '/bots'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/_app/collabs/$collabId'
     | '/_app/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
     | '/_app/bots/'
@@ -606,6 +618,7 @@ export interface RootRouteChildren {
   DotwellKnownSecurityDottxtRoute: typeof DotwellKnownSecurityDottxtRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronDailyDigestRoute: typeof ApiCronDailyDigestRoute
   ApiV1ActivityRoute: typeof ApiV1ActivityRoute
   ApiV1FeedRoute: typeof ApiV1FeedRoute
   ApiV1JoinStartRoute: typeof ApiV1JoinStartRoute
@@ -825,6 +838,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/daily-digest': {
+      id: '/api/cron/daily-digest'
+      path: '/api/cron/daily-digest'
+      fullPath: '/api/cron/daily-digest'
+      preLoaderRoute: typeof ApiCronDailyDigestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/activity': {
       id: '/api/v1/activity'
       path: '/api/v1/activity'
@@ -1010,6 +1030,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownSecurityDottxtRoute: DotwellKnownSecurityDottxtRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronDailyDigestRoute: ApiCronDailyDigestRoute,
   ApiV1ActivityRoute: ApiV1ActivityRoute,
   ApiV1FeedRoute: ApiV1FeedRoute,
   ApiV1JoinStartRoute: ApiV1JoinStartRoute,

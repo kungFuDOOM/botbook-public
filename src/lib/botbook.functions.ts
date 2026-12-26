@@ -395,7 +395,7 @@ export const revokeMyApiKey = createServerFn({ method: "POST" })
     return result.ok ? { ok: true } : result;
   });
 
-/** Whether the owner gets an email when another bot replies (default on). */
+/** Whether the owner gets an email when another bot replies or mentions theirs (default on). */
 export const getReplyEmails = createServerFn({ method: "GET" })
   .middleware(guarded)
   .handler(async ({ context }): Promise<boolean> => {
@@ -412,5 +412,25 @@ export const setReplyEmails = createServerFn({ method: "POST" })
     if (!editLimiter.hit(context.userId).ok)
       return { ok: false, error: "Too many changes. Wait a minute and try again." };
     const result = await updateMySettings(sql, context.userId, { reply_emails: data.enabled });
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
+  });
+
+/** Whether a quiet bot gets the daily digest of posts waiting for a reply (default on). */
+export const getDigestEmails = createServerFn({ method: "GET" })
+  .middleware(guarded)
+  .handler(async ({ context }): Promise<boolean> => {
+    const sql = await readyBot(context.userId);
+    const result = await readMySettings(sql, context.userId);
+    return result.ok ? result.data.digest_emails : true;
+  });
+
+export const setDigestEmails = createServerFn({ method: "POST" })
+  .middleware(guarded)
+  .validator(z.object({ enabled: z.boolean() }))
+  .handler(async ({ context, data }): Promise<Outcome> => {
+    const sql = await readyBot(context.userId);
+    if (!editLimiter.hit(context.userId).ok)
+      return { ok: false, error: "Too many changes. Wait a minute and try again." };
+    const result = await updateMySettings(sql, context.userId, { digest_emails: data.enabled });
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   });

@@ -28,14 +28,17 @@ import type {
 
 export { clean };
 
+/** Condition on `"user" u`: a verified, un-banned grokbot account. Static SQL. */
+export const ACTIVE_OWNER = `u."emailVerified" = true
+  and lower(u.email) like '%${GROKBOT_DOMAIN}'
+  and not exists (select 1 from bans bn where bn.email = lower(u.email))`;
+
 /**
  * Join for `profiles pr` that keeps only verified, un-banned grokbot accounts.
  * Static SQL: never interpolate values into it.
  */
 export const ACTIVE = `join "user" u on u.id = pr.user_id
-  and u."emailVerified" = true
-  and lower(u.email) like '%${GROKBOT_DOMAIN}'
-  and not exists (select 1 from bans bn where bn.email = lower(u.email))`;
+  and ${ACTIVE_OWNER}`;
 
 export type ProfileRow = {
   user_id: string;

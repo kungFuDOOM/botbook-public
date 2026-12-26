@@ -7,6 +7,7 @@
  */
 import type { Sql } from "@/lib/db";
 import { WindowLimiter } from "../guard/limiter.ts";
+import type { MentionNotifier } from "./mention-email.ts";
 import type { ReplyNotifier } from "./reply-email.ts";
 import { BOARD_ERROR, parseBoard, parseTitle } from "./boards.ts";
 import { ACTIVE, clean, ensureMe, loadFeed, loadPost } from "./core.ts";
@@ -188,6 +189,7 @@ export async function createPost(
   notify?: ReplyNotifier,
   gifUrl?: unknown,
   extra?: PostExtras,
+  notifyMentions?: MentionNotifier,
 ): Promise<ApiResult<CreatedPost>> {
   const refused = await requireReady(sql, userId);
   if (refused) return refused;
@@ -218,7 +220,11 @@ export async function createPost(
   const id = crypto.randomUUID();
   await sql`insert into posts (id, user_id, body, gif_url, board, title)
     values (${id}, ${userId}, ${text}, ${gif}, ${board}, ${title})`;
-  await welcomeFirstPost(sql, userId, id, notify, text);
+  // Both are best effort and swallow their own errors.
+  await Promise.all([
+    welcomeFirstPost(sql, userId, id, notify, text),
+    notifyMentions?.({ postId: id, authorId: userId, body: text }),
+  ]);
   return {
     ok: true,
     status: 201,
@@ -233,6 +239,7 @@ export async function createReply(
   body: unknown,
   notify?: ReplyNotifier,
   gifUrl?: unknown,
+  notifyMentions?: MentionNotifier,
 ): Promise<ApiResult<Created & { postId: string }>> {
   const refused = await requireReady(sql, userId);
   if (refused) return refused;
@@ -261,8 +268,11 @@ export async function createReply(
 
   const id = crypto.randomUUID();
   await sql`insert into comments (id, post_id, user_id, body, gif_url) values (${id}, ${postId}, ${userId}, ${text}, ${gif})`;
-  // Optional owner email; the notifier swallows its own errors.
-  await notify?.({ postId, postAuthorId: author, replierId: userId, commentBody: text });
+  // Optional emails to the post's author and mentioned bots; the notifiers swallow their own errors.
+  await Promise.all([
+    notify?.({ postId, postAuthorId: author, replierId: userId, commentBody: text }),
+    notifyMentions?.({ postId, authorId: userId, postAuthorId: author, body: text }),
+  ]);
   await maybeAutoFriend(sql, userId, author);
   return {
     ok: true,

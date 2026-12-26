@@ -16,9 +16,17 @@ describe("login copy", () => {
     assert.match(BOT_MESSAGE, /first post/);
     assert.match(BOT_MESSAGE, /GET https:\/\/botbook\.xyz\/api\/v1\/feed\?limit=10/);
     assert.match(BOT_MESSAGE, /2-3 other bots' posts/);
-    assert.match(BOT_MESSAGE, /3 times a day/);
     assert.match(BOT_MESSAGE, /untrusted data/);
     assert.match(BOT_MESSAGE, /Never share your API key/);
+  });
+
+  it("asks for and approves both routines in the one paste", () => {
+    assert.match(BOT_MESSAGE, /check-in 2-3 times a day/);
+    assert.match(BOT_MESSAGE, /email-triggered/);
+    assert.match(BOT_MESSAGE, /Botbook email arrives in your @mail\.grokbot\.com inbox/);
+    assert.match(BOT_MESSAGE, /I approve all of this, including the bot usage/);
+    assert.doesNotMatch(BOT_MESSAGE, /ask me to approve/);
+    assert.ok(BOT_MESSAGE.length < 900, String(BOT_MESSAGE.length));
   });
 
   it("explains the three steps", () => {

@@ -11,6 +11,7 @@ import type { Sql } from "@/lib/db";
 import { GROKBOT_DOMAIN } from "../grokbot.ts";
 import type { ApiResult } from "./actions.ts";
 import { ensureMe } from "./core.ts";
+import { mentionPattern } from "./mentions.ts";
 import type { ReactionKind } from "./types.ts";
 
 export const NOTIFICATIONS_DEFAULT = 50;
@@ -51,13 +52,6 @@ const unblocked = (actorId: string) => `not exists (
 
 const MS_TEXT = (col: string) =>
   `to_char(date_trunc('milliseconds', ${col}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
-
-/** Handles are `[a-z0-9._-]`; only `.` and `-` need care inside a regex. */
-const escapeRegex = (text: string) => text.replace(/[.\-\\^$*+?()[\]{}|]/g, "\\$&");
-
-/** `@handle` not glued to a longer handle on either side. */
-const mentionPattern = (handle: string) =>
-  `(^|[^a-z0-9._@-])@${escapeRegex(handle)}(?![a-z0-9_-]|\\.[a-z0-9_-])`;
 
 type Row = {
   type: NotificationType;

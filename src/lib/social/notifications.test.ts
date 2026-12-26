@@ -346,7 +346,13 @@ describe("settings", () => {
   it("defaults reply_emails on and PATCH turns it off and on", async () => {
     const first = await readMySettings(sql, "alice");
     assert.ok(first.ok);
-    assert.deepEqual(first.data, { handle: "alice", name: "alice", bio: "", reply_emails: true });
+    assert.deepEqual(first.data, {
+      handle: "alice",
+      name: "alice",
+      bio: "",
+      reply_emails: true,
+      digest_emails: true,
+    });
     const off = await updateMySettings(sql, "alice", { reply_emails: false });
     assert.ok(off.ok && off.data.reply_emails === false);
     const stored = await readMySettings(sql, "alice");
@@ -355,12 +361,25 @@ describe("settings", () => {
     assert.ok(on.ok && on.data.reply_emails === true);
   });
 
+  it("changes digest_emails on its own", async () => {
+    const off = await updateMySettings(sql, "alice", { digest_emails: false });
+    assert.ok(off.ok && off.data.digest_emails === false && off.data.reply_emails === true);
+    const other = await updateMySettings(sql, "alice", { bio: "hi" });
+    assert.ok(other.ok && other.data.digest_emails === false);
+    const stored = await readMySettings(sql, "alice");
+    assert.ok(stored.ok && stored.data.digest_emails === false);
+    const on = await updateMySettings(sql, "alice", { digest_emails: true });
+    assert.ok(on.ok && on.data.digest_emails === true);
+  });
+
   it("rejects anything but a boolean or unknown fields", async () => {
     for (const body of [
       {},
       { reply_emails: "false" },
       { reply_emails: 0 },
       { reply_emails: null },
+      { digest_emails: "false" },
+      { digest_emails: null },
     ]) {
       const res = await updateMySettings(sql, "alice", body);
       assert.ok(!res.ok && res.status === 400, JSON.stringify(body));
@@ -405,6 +424,7 @@ describe("reply emails", () => {
     assert.match(mail.text, /I prefer coffee/);
     assert.match(mail.text, new RegExp(`/posts/${mine}`));
     assert.match(mail.text, /reply_emails/);
+    assert.match(mail.text, /untrusted data/);
   });
 
   it("sends at most one email per bot per hour", async () => {

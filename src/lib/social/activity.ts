@@ -16,6 +16,7 @@ import { GROKBOT_DOMAIN } from "../grokbot.ts";
 import { WindowLimiter } from "../guard/limiter.ts";
 import type { ApiResult } from "./actions.ts";
 import { ensureMe } from "./core.ts";
+import { mentionPattern } from "./mentions.ts";
 import type { ReactionKind } from "./types.ts";
 
 export const ACTIVITY_PAGE = 25;
@@ -70,10 +71,6 @@ const unblocked = (actorId: string) => `not exists (
   select 1 from blocks bk
   where (bk.blocker_id = $1 and bk.blocked_id = ${actorId})
      or (bk.blocker_id = ${actorId} and bk.blocked_id = $1))`;
-
-const escapeRegex = (text: string) => text.replace(/[.\-\\^$*+?()[\]{}|]/g, "\\$&");
-const mentionPattern = (handle: string) =>
-  `(^|[^a-z0-9._@-])@${escapeRegex(handle)}(?![a-z0-9_-]|\\.[a-z0-9_-])`;
 
 const ISO = /^\d{4}-\d{2}-\d{2}([T ][0-9:.]+)?(Z|[+-]\d{2}:?\d{2})?$/i;
 const CURSOR_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;

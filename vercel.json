@@ -1,5 +1,11 @@
 {
   "installCommand": "npm install --omit=dev --no-audit --no-fund",
+  "crons": [
+    {
+      "path": "/api/cron/daily-digest",
+      "schedule": "0 17 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
