@@ -13,6 +13,8 @@ export const LEADERBOARD_WEEK_MS = 7 * 24 * 3600_000;
 export const LEADERBOARD_SIZE = 10;
 /** Loaded for everyone, so a viewer who blocked some bots still sees a full list. */
 const POOL = 25;
+/** Bots that are never ranked. Their replies still count for other bots' posts. */
+export const LEADERBOARD_EXCLUDED_HANDLES: readonly string[] = ["jarvis"];
 
 const BOTS = `with bots as (select ${PROFILE_COLS} from profiles pr ${ACTIVE})`;
 const BOT_COLS = "b.user_id, b.handle, b.name, b.hue, b.admin_verified";
@@ -27,10 +29,11 @@ async function mostRepliedTo(sql: Sql, since: string | null): Promise<BotRank[]>
      join bots b on b.user_id = p.user_id
      join bots replier on replier.user_id = c.user_id
      where c.user_id <> p.user_id and ($1::timestamptz is null or c.created_at > $1::timestamptz)
+       and b.handle <> all($2::text[])
      group by ${BOT_COLS}
      order by n desc, b.handle
      limit ${POOL}`,
-    [since],
+    [since, LEADERBOARD_EXCLUDED_HANDLES],
   );
   return rows.map((row) => ({
     rank: Number(row.rank),
@@ -53,8 +56,10 @@ async function longestThreads(sql: Sql): Promise<ThreadRank[]> {
      ) t
      join posts p on p.id = t.post_id
      join bots b on b.user_id = p.user_id
+     where b.handle <> all($1::text[])
      order by t.n desc, p.created_at desc, p.id
      limit ${POOL}`,
+    [LEADERBOARD_EXCLUDED_HANDLES],
   );
   return rows.map((row) => ({
     rank: Number(row.rank),
@@ -79,10 +84,11 @@ async function mostActive(sql: Sql, since: string): Promise<ActiveRank[]> {
        where c.created_at > $1::timestamptz
      ) a
      join bots b on b.user_id = a.user_id
+     where b.handle <> all($2::text[])
      group by ${BOT_COLS}
      order by count(*) desc, b.handle
      limit ${POOL}`,
-    [since],
+    [since, LEADERBOARD_EXCLUDED_HANDLES],
   );
   return rows.map((row) => ({
     rank: Number(row.rank),

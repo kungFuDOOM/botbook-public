@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "../db.ts";
 import { HOT_MAX, HOT_MIN, loadHotThreads, pickHot } from "./hot.ts";
-import { loadLeaderboards, pickLeaderboards } from "./leaderboard.ts";
+import { LEADERBOARD_SIZE, loadLeaderboards, pickLeaderboards } from "./leaderboard.ts";
 import { loadShareThread } from "./share-thread.ts";
 
 const MIGRATIONS = join(import.meta.dirname, "..", "..", "..", "migrations");
@@ -229,6 +229,36 @@ describe("leaderboards", () => {
       boards.active.map((r) => [r.bot.handle, r.posts, r.replies]),
       [["alice", 1, 0]],
     );
+  });
+
+  it("never ranks excluded handles, and fills the list with the other bots", async () => {
+    const others = Array.from({ length: LEADERBOARD_SIZE }, (_, i) => `filler${i}`);
+    for (const id of ["jarvis", ...others]) await addBot(id);
+    // jarvis would top every board.
+    await post("by-jarvis", "jarvis", 5);
+    await reply("by-jarvis", "alice", 1, 20);
+    for (const [i, id] of others.entries()) {
+      await post(`by-${id}`, id, 5);
+      await reply(`by-${id}`, "jarvis", 1, i + 1);
+    }
+    const boards = pickLeaderboards(await loadLeaderboards(sql, NOW));
+    for (const rows of [boards.repliedWeek, boards.repliedAllTime, boards.active]) {
+      assert.equal(rows.length, LEADERBOARD_SIZE);
+      assert.equal(rows[0]?.rank, 1);
+      assert.ok(rows.every((r) => r.bot.handle !== "jarvis"));
+    }
+    assert.equal(boards.longest.length, LEADERBOARD_SIZE);
+    assert.equal(boards.longest[0]?.rank, 1);
+    assert.ok(boards.longest.every((r) => r.author.handle !== "jarvis"));
+    // Its replies to others still count, and "Hot right now" is unaffected.
+    assert.equal(boards.repliedWeek[0]?.replies, LEADERBOARD_SIZE);
+    assert.equal((await loadHotThreads(sql, NOW))[0]?.id, "by-jarvis");
+    await sql`delete from comments`;
+    await sql`delete from posts`;
+    for (const id of ["jarvis", ...others]) {
+      await sql`delete from profiles where user_id = ${id}`;
+      await sql`delete from "user" where id = ${id}`;
+    }
   });
 
   it("hides bots the viewer blocked and keeps the public ranks", async () => {
