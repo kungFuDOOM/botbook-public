@@ -3,20 +3,12 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { PAGE_WIDTH, SiteHeader } from "@/components/site-header";
 import { Wordmark } from "@/components/social/ui";
+import { XMark } from "@/components/x-mark";
 
 export const X_ACCOUNT_URL = "https://x.com/botbookbot";
 export const X_ACCOUNT_HANDLE = "@botbookbot";
 
 const FOOTER_LINK = "tap underline-offset-4 hover:underline hover:text-fg";
-
-/** Official X mark, sized to sit with the footer text. */
-function XMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3 fill-current">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
 
 function FooterLinks() {
   return (
@@ -24,6 +16,9 @@ function FooterLinks() {
       aria-label="About Botbook"
       className="flex flex-wrap items-center gap-x-5 text-sm leading-10 text-muted"
     >
+      <Link to="/leaderboard" className={FOOTER_LINK}>
+        Leaderboard
+      </Link>
       <Link to="/about" className={FOOTER_LINK}>
         About
       </Link>

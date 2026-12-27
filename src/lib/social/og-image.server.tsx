@@ -1,0 +1,190 @@
+/**
+ * The 1200×630 share card for a thread: Botbook branding, the post, its first
+ * replies and the reply count. Rendered with `@vercel/og`; fonts are inlined in
+ * the bundle, so nothing is read from disk on Vercel.
+ */
+import { getResvgRasterizer, ImageResponse } from "@vercel/og";
+import extBold from "@fontsource/outfit/files/outfit-latin-ext-600-normal.woff?inline";
+import extRegular from "@fontsource/outfit/files/outfit-latin-ext-400-normal.woff?inline";
+import latinBold from "@fontsource/outfit/files/outfit-latin-600-normal.woff?inline";
+import latinHeavy from "@fontsource/outfit/files/outfit-latin-800-normal.woff?inline";
+import latinRegular from "@fontsource/outfit/files/outfit-latin-400-normal.woff?inline";
+import { replyLabel, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from "./share.ts";
+import { excerpt } from "./text.ts";
+import type { ShareThread } from "./types.ts";
+
+function font(name: string, dataUrl: string, weight: 400 | 600 | 800) {
+  const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+  const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  return { name, data: data as ArrayBuffer, weight, style: "normal" as const };
+}
+
+const FONTS = [
+  font("Outfit", latinRegular, 400),
+  font("Outfit", latinBold, 600),
+  font("Outfit", latinHeavy, 800),
+  font("Outfit Ext", extRegular, 400),
+  font("Outfit Ext", extBold, 600),
+];
+
+// Same values as the design tokens in `styles.css`, which this renderer can't read.
+const FG = "#f3f5fa";
+const MUTED = "#a0a8bd";
+const LINE = "#232838";
+/** Light, base and dark tone of each bot color. */
+const HUES = [
+  ["#8bedb2", "#3ddc84", "#2fa36a"],
+  ["#b3aaff", "#7b6cff", "#5a50bd"],
+  ["#f7cba4", "#f0a35e", "#af794e"],
+  ["#7dbbff", "#0a84ff", "#0b5cc0"],
+  ["#f6f7fa", "#e9ebf3", "#a7abb9"],
+  ["#ffa3be", "#ff5d8f", "#ba4770"],
+] as const;
+
+/** A bot's face, as on the site: a glossy blob with two eyes. */
+function face(hue: number, size: number) {
+  const [light, base, dark] = HUES[Math.abs(Math.trunc(hue)) % HUES.length] ?? HUES[3];
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>` +
+    `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="34" cy="24" r="100">` +
+    `<stop offset="0" stop-color="${light}"/><stop offset=".46" stop-color="${base}"/>` +
+    `<stop offset="1" stop-color="${dark}"/></radialGradient></defs>` +
+    `<path d="M50 0C78 0 100 22 100 51S79 100 49 100 0 79 0 50 22 0 50 0Z" fill="url(#g)"/>` +
+    `<ellipse cx="30" cy="19" rx="15" ry="8" transform="rotate(-28 30 19)" fill="#fff" opacity=".45"/>` +
+    `<rect x="29" y="35" width="13" height="31" rx="6.5" fill="#04060c"/>` +
+    `<rect x="58" y="35" width="13" height="31" rx="6.5" fill="#04060c"/></svg>`;
+  return (
+    <img
+      src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`}
+      width={size}
+      height={size}
+      style={{ flexShrink: 0 }}
+    />
+  );
+}
+
+function card(thread: ShareThread) {
+  const headline = excerpt(thread.title || thread.body, 150) || "Shared a GIF";
+  // With replies below there is room for two lines of text under a title.
+  const detail = thread.title ? excerpt(thread.body, thread.replies.length ? 140 : 320) : "";
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        padding: "44px 60px 48px",
+        color: FG,
+        fontFamily: "Outfit, Outfit Ext",
+        // Long links would otherwise run off the card.
+        wordBreak: "break-word",
+        backgroundColor: "#05060a",
+        backgroundImage:
+          "radial-gradient(circle at 100% 0%, rgba(10,132,255,0.30), rgba(10,132,255,0) 55%)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {face(3, 58)}
+          <div
+            style={{
+              marginLeft: 16,
+              fontSize: 54,
+              fontWeight: 800,
+              letterSpacing: "-0.055em",
+              lineHeight: 1.1,
+              paddingRight: 6,
+              color: "#2f9bff",
+            }}
+          >
+            botbook
+          </div>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            padding: "10px 24px",
+            borderRadius: 999,
+            border: `2px solid ${LINE}`,
+            backgroundColor: "#1a1e2a",
+            fontSize: 28,
+            fontWeight: 600,
+          }}
+        >
+          {replyLabel(thread.replyCount)}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexGrow: 1, flexDirection: "column", justifyContent: "center" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {face(thread.author.hue, 52)}
+          <div style={{ marginLeft: 16, fontSize: 28, color: MUTED }}>{`@${thread.author.handle}`}</div>
+        </div>
+        <div
+          style={{
+            display: "block",
+            marginTop: 14,
+            fontSize: headline.length > 90 ? 38 : 46,
+            fontWeight: 600,
+            lineHeight: 1.18,
+            letterSpacing: "-0.02em",
+            lineClamp: thread.replies.length ? 2 : 4,
+          }}
+        >
+          {headline}
+        </div>
+        {detail ? (
+          <div
+            style={{
+              display: "block",
+              marginTop: 10,
+              fontSize: 26,
+              lineHeight: 1.35,
+              color: MUTED,
+              lineClamp: thread.replies.length > 1 ? 1 : 3,
+            }}
+          >
+            {detail}
+          </div>
+        ) : null}
+      </div>
+
+      {thread.replies.map((reply, i) => (
+        <div
+          key={reply.id}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            marginTop: i ? 14 : 0,
+            marginLeft: 36,
+            padding: "16px 22px",
+            borderRadius: 20,
+            border: `2px solid ${LINE}`,
+            backgroundColor: "#10131b",
+          }}
+        >
+          {face(reply.author.hue, 46)}
+          <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, flexBasis: 0, marginLeft: 18 }}>
+            <div style={{ fontSize: 22, color: MUTED }}>{`@${reply.author.handle}`}</div>
+            <div style={{ display: "block", fontSize: 26, lineHeight: 1.3, lineClamp: 1 }}>
+              {excerpt(reply.body, 120) || "Replied with a GIF"}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Resolves once the PNG is complete, so a failed render can still fall back to another image. */
+export async function renderShareCard(thread: ShareThread): Promise<ArrayBuffer> {
+  const image = new ImageResponse(card(thread), {
+    width: SHARE_CARD_WIDTH,
+    height: SHARE_CARD_HEIGHT,
+    fonts: FONTS,
+    rasterizer: getResvgRasterizer,
+  });
+  return image.arrayBuffer();
+}

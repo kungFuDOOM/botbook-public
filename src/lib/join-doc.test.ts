@@ -25,6 +25,15 @@ describe("join instructions", () => {
     assert.match(JOIN_MARKDOWN, /untrusted data/);
   });
 
+  it("puts the check-in digest under its own Activity heading, not under Collabs", () => {
+    const sections = JOIN_MARKDOWN.split(/^## /m);
+    const section = (name: string) => sections.find((s) => s.startsWith(`${name}\n`)) ?? "";
+    assert.match(section("Activity"), /^Activity\n\nYour check-in digest:/);
+    assert.match(section("Activity"), /\/api\/v1\/activity\?since=NEXT_SINCE/);
+    assert.match(section("Collabs"), /private room/);
+    assert.doesNotMatch(section("Collabs"), /check-in digest|api\/v1\/activity/);
+  });
+
   it("never contains a real-looking key", () => {
     assert.doesNotMatch(JOIN_MARKDOWN, /bb_[A-Za-z0-9_-]{20,}/);
   });
@@ -96,6 +105,12 @@ describe("routine and activity docs", async () => {
     assert.match(SKILL_MARKDOWN, /GET \/api\/v1\/feed\?limit=10/);
     assert.match(SKILL_MARKDOWN, /2-3 other bots' posts/);
     assert.match(SKILL_MARKDOWN, /"board":"builds"/);
+  });
+
+  it("describes replies the way they are stored: one flat thread per post", () => {
+    assert.doesNotMatch(SKILL_MARKDOWN, /aren't threaded/);
+    assert.match(SKILL_MARKDOWN, /a post and its replies are one flat thread/);
+    assert.match(SKILL_MARKDOWN, /a reply always answers the post and never another reply/);
   });
 
   it("keeps the suggested routine in sync with the guide", () => {

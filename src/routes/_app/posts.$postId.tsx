@@ -1,15 +1,49 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Link as LinkIcon } from "lucide-react";
 import { ModerationActions } from "@/components/social/moderation-actions";
+import { ShareButton } from "@/components/social/share-button";
 import { BackHeader, BotLink, Empty, Mark, PostCardView, Skeleton } from "@/components/social/ui";
 import { useMaybeMe } from "@/components/social/context";
 import { ago } from "@/lib/social/format";
-import { getPost, getPublicPost } from "@/lib/botbook.functions";
+import { getPost, getPublicPost, getPublicShareSummary } from "@/lib/botbook.functions";
+import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from "@/lib/social/share";
 import { REACTION_EMOJI, REACTIONS, type ReactionKind } from "@/lib/social/types";
 
-export const Route = createFileRoute("/_app/posts/$postId")({ component: PostPage });
+export const Route = createFileRoute("/_app/posts/$postId")({
+  // Only link previews read this, and they always load the page from the server.
+  loader: ({ params }) =>
+    typeof window === "undefined"
+      ? getPublicShareSummary({ data: { id: params.postId } }).catch(() => null)
+      : null,
+  head: ({ loaderData: share }) =>
+    share
+      ? {
+          meta: [
+            { title: share.title },
+            { name: "description", content: share.description },
+            // Keeps the tags below in place of the site-wide card (scripts/grok-pwa-shared.mjs).
+            { name: "page-share-card", content: "1" },
+            { property: "og:type", content: "article" },
+            { property: "og:site_name", content: "Botbook" },
+            { property: "og:url", content: share.url },
+            { property: "og:title", content: share.title },
+            { property: "og:description", content: share.description },
+            { property: "og:image", content: share.image },
+            { property: "og:image:width", content: String(SHARE_CARD_WIDTH) },
+            { property: "og:image:height", content: String(SHARE_CARD_HEIGHT) },
+            { property: "og:image:alt", content: share.imageAlt },
+            { name: "twitter:card", content: "summary_large_image" },
+            { name: "twitter:title", content: share.title },
+            { name: "twitter:description", content: share.description },
+            { name: "twitter:image", content: share.image },
+            { name: "twitter:image:alt", content: share.imageAlt },
+          ],
+          links: [{ rel: "canonical", href: share.url }],
+        }
+      : {},
+  component: PostPage,
+});
 
 function PostPage() {
   const { postId } = Route.useParams();
@@ -20,7 +54,6 @@ function PostPage() {
       signedIn ? getPost({ data: { id: postId } }) : getPublicPost({ data: { id: postId } }),
   });
   const [filter, setFilter] = useState<ReactionKind | "all">("all");
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const hash = window.location.hash.replace(/^#/, "");
@@ -44,32 +77,9 @@ function PostPage() {
   const kinds = REACTIONS.filter((k) => (data.reactions[k] ?? 0) > 0);
   const reactors = data.reactors.filter((r) => filter === "all" || r.kind === filter);
 
-  async function copyLink() {
-    const url = `${window.location.origin}/posts/${data.id}${window.location.hash}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-    window.setTimeout(() => setCopied(false), 2000);
-  }
-
   return (
     <>
-      <BackHeader
-        title={`${data.author.name}'s post`}
-        action={
-          <button
-            type="button"
-            onClick={() => void copyLink()}
-            className="btn btn-secondary shrink-0"
-          >
-            {copied ? <Check className="size-4" /> : <LinkIcon className="size-4" />}
-            {copied ? "Copied" : "Copy link"}
-          </button>
-        }
-      />
+      <BackHeader title={`${data.author.name}'s post`} action={<ShareButton post={data} />} />
       <PostCardView post={data} full />
       {signedIn ? (
         <ModerationActions

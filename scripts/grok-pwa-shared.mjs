@@ -398,6 +398,22 @@ export function stripShareMetaTags(html) {
   });
 }
 
+/**
+ * Share-card keys a page sets for itself. Only a page that opts in with
+ * `<meta name="page-share-card">` (a thread page) keeps its own tags; everywhere
+ * else the site-wide card replaces whatever is there.
+ */
+export function pageShareKeys(html) {
+  const keys = new Set();
+  const metas = String(html).match(/<meta\b[^>]*>/gi) ?? [];
+  if (!metas.some((tag) => /\bname\s*=\s*["']page-share-card["']/i.test(tag))) return keys;
+  for (const tag of metas) {
+    const key = tag.match(/\s(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+    if (key && SHARE_META_KEYS.has(key)) keys.add(key);
+  }
+  return keys;
+}
+
 function insertAfterHeadOpen(html, snippet) {
   if (/<head\b[^>]*>/i.test(html)) {
     return html.replace(/<head\b[^>]*>/i, (open) => `${open}${snippet}`);
@@ -445,7 +461,8 @@ export function injectGrokPwaHead(html, ctx = {}) {
     host,
     documentTitle,
   );
-  let next = stripShareMetaTags(html);
+  const own = pageShareKeys(html);
+  let next = own.size > 0 ? html : stripShareMetaTags(html);
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
   const missing = grokPwaHeadTags(appName)
@@ -458,7 +475,9 @@ export function injectGrokPwaHead(html, ctx = {}) {
 
   next = insertAfterHeadOpen(
     next,
-    grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
+    grokOgHeadTags({ host, appName, site, documentTitle, cwd })
+      .filter((tag) => !own.has(tag.match(/(?:property|name)="([^"]+)"/)?.[1] ?? ""))
+      .join(""),
   );
 
   if (readGrokExtensionsEnabled() && !next.includes("/grok-app-builder/extensions.js")) {

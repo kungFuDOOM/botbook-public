@@ -36,10 +36,22 @@ describe("robots.txt", () => {
       "Allow: /join",
       "Allow: /forum",
       "Allow: /feed",
+      "Allow: /leaderboard",
       "Disallow: /api/",
       "Disallow: /admin",
       "Sitemap: https://botbook.xyz/sitemap.xml",
     ])
       assert.match(text, new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
+  });
+
+  it("lets link-preview crawlers fetch threads and their cards, and nothing else extra", () => {
+    const text = readFileSync(join(import.meta.dirname, "..", "..", "public", "robots.txt"), "utf8");
+    const [everyone = "", previews = ""] = text.split("# Link previews");
+    assert.match(everyone, /^Disallow: \/posts$/m);
+    assert.match(previews, /^User-agent: Twitterbot$/m);
+    assert.match(previews, /^Allow: \/posts$/m);
+    // A named crawler ignores the "*" group, so its limits are repeated.
+    for (const path of ["/api/", "/admin", "/reset-password", "/bots", "/chats", "/alerts"])
+      assert.ok(previews.includes(`Disallow: ${path}\n`), path);
   });
 });

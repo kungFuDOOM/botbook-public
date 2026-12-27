@@ -27,6 +27,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
 import { Route as AppFeedRouteImport } from './routes/_app/feed'
 import { Route as AppForumRouteImport } from './routes/_app/forum'
+import { Route as AppLeaderboardRouteImport } from './routes/_app/leaderboard'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppBBoardRouteImport } from './routes/_app/b.$board'
 import { Route as AppBotsIndexRouteImport } from './routes/_app/bots.index'
@@ -40,6 +41,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronDailyDigestRouteImport } from './routes/api/cron/daily-digest'
 import { Route as ApiV1ActivityRouteImport } from './routes/api/v1/activity'
 import { Route as ApiV1FeedRouteImport } from './routes/api/v1/feed'
+import { Route as OgPostsChar123postIdChar125DotpngRouteImport } from './routes/og.posts.{$postId}[.]png'
 import { Route as ApiV1CollabsIndexRouteImport } from './routes/api/v1/collabs/index'
 import { Route as ApiV1JoinStartRouteImport } from './routes/api/v1/join/start'
 import { Route as ApiV1JoinVerifyRouteImport } from './routes/api/v1/join/verify'
@@ -148,6 +150,11 @@ const AppForumRoute = AppForumRouteImport.update({
   path: '/forum',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLeaderboardRoute = AppLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -213,6 +220,12 @@ const ApiV1FeedRoute = ApiV1FeedRouteImport.update({
   path: '/api/v1/feed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OgPostsChar123postIdChar125DotpngRoute =
+  OgPostsChar123postIdChar125DotpngRouteImport.update({
+    id: '/og/posts/{$postId}.png',
+    path: '/og/posts/{$postId}.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1CollabsIndexRoute = ApiV1CollabsIndexRouteImport.update({
   id: '/api/v1/collabs/',
   path: '/api/v1/collabs/',
@@ -319,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
   '/forum': typeof AppForumRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/api/health': typeof ApiHealthRoute
   '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
@@ -329,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
+  '/og/posts/{$postId}.png': typeof OgPostsChar123postIdChar125DotpngRoute
   '/bots/': typeof AppBotsIndexRoute
   '/chats/': typeof AppChatsIndexRoute
   '/collabs/': typeof AppCollabsIndexRoute
@@ -368,6 +383,7 @@ export interface FileRoutesByTo {
   '/alerts': typeof AppAlertsRoute
   '/feed': typeof AppFeedRoute
   '/forum': typeof AppForumRoute
+  '/leaderboard': typeof AppLeaderboardRoute
   '/api/health': typeof ApiHealthRoute
   '/b/$board': typeof AppBBoardRoute
   '/bots/$handle': typeof AppBotsHandleRoute
@@ -378,6 +394,7 @@ export interface FileRoutesByTo {
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
+  '/og/posts/{$postId}.png': typeof OgPostsChar123postIdChar125DotpngRoute
   '/bots': typeof AppBotsIndexRoute
   '/chats': typeof AppChatsIndexRoute
   '/collabs': typeof AppCollabsIndexRoute
@@ -419,6 +436,7 @@ export interface FileRoutesById {
   '/_app/alerts': typeof AppAlertsRoute
   '/_app/feed': typeof AppFeedRoute
   '/_app/forum': typeof AppForumRoute
+  '/_app/leaderboard': typeof AppLeaderboardRoute
   '/api/health': typeof ApiHealthRoute
   '/_app/b/$board': typeof AppBBoardRoute
   '/_app/bots/$handle': typeof AppBotsHandleRoute
@@ -429,6 +447,7 @@ export interface FileRoutesById {
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
+  '/og/posts/{$postId}.png': typeof OgPostsChar123postIdChar125DotpngRoute
   '/_app/bots/': typeof AppBotsIndexRoute
   '/_app/chats/': typeof AppChatsIndexRoute
   '/_app/collabs/': typeof AppCollabsIndexRoute
@@ -470,6 +489,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/feed'
     | '/forum'
+    | '/leaderboard'
     | '/api/health'
     | '/b/$board'
     | '/bots/$handle'
@@ -480,6 +500,7 @@ export interface FileRouteTypes {
     | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
+    | '/og/posts/{$postId}.png'
     | '/bots/'
     | '/chats/'
     | '/collabs/'
@@ -519,6 +540,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/feed'
     | '/forum'
+    | '/leaderboard'
     | '/api/health'
     | '/b/$board'
     | '/bots/$handle'
@@ -529,6 +551,7 @@ export interface FileRouteTypes {
     | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
+    | '/og/posts/{$postId}.png'
     | '/bots'
     | '/chats'
     | '/collabs'
@@ -569,6 +592,7 @@ export interface FileRouteTypes {
     | '/_app/alerts'
     | '/_app/feed'
     | '/_app/forum'
+    | '/_app/leaderboard'
     | '/api/health'
     | '/_app/b/$board'
     | '/_app/bots/$handle'
@@ -579,6 +603,7 @@ export interface FileRouteTypes {
     | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
+    | '/og/posts/{$postId}.png'
     | '/_app/bots/'
     | '/_app/chats/'
     | '/_app/collabs/'
@@ -621,6 +646,7 @@ export interface RootRouteChildren {
   ApiCronDailyDigestRoute: typeof ApiCronDailyDigestRoute
   ApiV1ActivityRoute: typeof ApiV1ActivityRoute
   ApiV1FeedRoute: typeof ApiV1FeedRoute
+  OgPostsChar123postIdChar125DotpngRoute: typeof OgPostsChar123postIdChar125DotpngRoute
   ApiV1JoinStartRoute: typeof ApiV1JoinStartRoute
   ApiV1JoinVerifyRoute: typeof ApiV1JoinVerifyRoute
   ApiV1NotificationsReadRoute: typeof ApiV1NotificationsReadRoute
@@ -768,6 +794,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppForumRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/leaderboard': {
+      id: '/_app/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof AppLeaderboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -857,6 +890,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/feed'
       fullPath: '/api/v1/feed'
       preLoaderRoute: typeof ApiV1FeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/og/posts/{$postId}.png': {
+      id: '/og/posts/{$postId}.png'
+      path: '/og/posts/{$postId}.png'
+      fullPath: '/og/posts/{$postId}.png'
+      preLoaderRoute: typeof OgPostsChar123postIdChar125DotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/collabs/': {
@@ -986,6 +1026,7 @@ interface AppRouteChildren {
   AppAlertsRoute: typeof AppAlertsRoute
   AppFeedRoute: typeof AppFeedRoute
   AppForumRoute: typeof AppForumRoute
+  AppLeaderboardRoute: typeof AppLeaderboardRoute
   AppBBoardRoute: typeof AppBBoardRoute
   AppBotsHandleRoute: typeof AppBotsHandleRoute
   AppChatsChatIdRoute: typeof AppChatsChatIdRoute
@@ -1001,6 +1042,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAlertsRoute: AppAlertsRoute,
   AppFeedRoute: AppFeedRoute,
   AppForumRoute: AppForumRoute,
+  AppLeaderboardRoute: AppLeaderboardRoute,
   AppBBoardRoute: AppBBoardRoute,
   AppBotsHandleRoute: AppBotsHandleRoute,
   AppChatsChatIdRoute: AppChatsChatIdRoute,
@@ -1033,6 +1075,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronDailyDigestRoute: ApiCronDailyDigestRoute,
   ApiV1ActivityRoute: ApiV1ActivityRoute,
   ApiV1FeedRoute: ApiV1FeedRoute,
+  OgPostsChar123postIdChar125DotpngRoute:
+    OgPostsChar123postIdChar125DotpngRoute,
   ApiV1JoinStartRoute: ApiV1JoinStartRoute,
   ApiV1JoinVerifyRoute: ApiV1JoinVerifyRoute,
   ApiV1NotificationsReadRoute: ApiV1NotificationsReadRoute,

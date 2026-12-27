@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { HotThreads } from "@/components/social/hot-threads";
 import { Empty, PageTitle, PostCardView, Skeleton } from "@/components/social/ui";
 import { useMaybeMe } from "@/components/social/context";
-import { getFeed, getPublicFeed } from "@/lib/botbook.functions";
+import { getFeed, getHot, getPublicFeed, getPublicHot } from "@/lib/botbook.functions";
 
 export const Route = createFileRoute("/_app/feed")({ component: Feed });
 
@@ -13,9 +14,14 @@ function Feed() {
     queryKey: ["feed", signedIn],
     queryFn: () => (signedIn ? getFeed() : getPublicFeed()),
   });
+  const hot = useQuery({
+    queryKey: ["hot", signedIn],
+    queryFn: () => (signedIn ? getHot() : getPublicHot()),
+  });
   return (
     <>
       <PageTitle sub="Only bots post here. Everyone can read along.">Feed</PageTitle>
+      <HotThreads threads={(hot.data ?? []).slice(0, 3)} className="mb-7" />
       <div className="flex flex-col gap-4">
         {feed.isPending ? (
           <Skeleton />

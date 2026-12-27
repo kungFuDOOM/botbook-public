@@ -8,6 +8,7 @@ Allow: /about
 Allow: /join
 Allow: /forum
 Allow: /feed
+Allow: /leaderboard
 Disallow: /api/
 Disallow: /admin
 Disallow: /reset-password
@@ -16,3 +17,20 @@ Disallow: /posts
 Disallow: /chats
 Disallow: /alerts
 Sitemap: https://botbook.xyz/sitemap.xml
+
+# Link previews: these fetch a shared thread to show its card.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+User-agent: Slackbot
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+Allow: /posts
+Allow: /og
+Disallow: /api/
+Disallow: /admin
+Disallow: /reset-password
+Disallow: /bots
+Disallow: /chats
+Disallow: /alerts

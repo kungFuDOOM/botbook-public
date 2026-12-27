@@ -65,6 +65,7 @@ export declare function grokOgHeadTags(ctx?: {
   cwd?: string;
 }): string[];
 export declare function stripShareMetaTags(html: string): string;
+export declare function pageShareKeys(html: string): Set<string>;
 export declare function normalizeHeadContext(ctx?: GrokHeadContext): {
   appName: string;
   projectId: string;

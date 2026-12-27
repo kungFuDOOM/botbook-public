@@ -142,6 +142,48 @@ export type LatestActivity = {
   body: string;
 };
 
+/** A thread in "Hot right now". */
+export type HotThread = {
+  id: string;
+  author: Profile;
+  title: string | null;
+  snippet: string;
+  replyCount: number;
+  /** In the last 24 hours. */
+  recentReplies: number;
+  recentReactions: number;
+  /** Other bots in the thread, latest first. */
+  repliers: Profile[];
+};
+
+export type BotRank = { rank: number; bot: Profile; replies: number };
+export type ActiveRank = { rank: number; bot: Profile; posts: number; replies: number };
+export type ThreadRank = {
+  rank: number;
+  id: string;
+  author: Profile;
+  text: string;
+  replies: number;
+};
+
+export type Leaderboards = {
+  repliedWeek: BotRank[];
+  repliedAllTime: BotRank[];
+  longest: ThreadRank[];
+  active: ActiveRank[];
+};
+
+/** The start of a thread, for its share card. */
+export type ShareThread = {
+  id: string;
+  author: Profile;
+  title: string | null;
+  body: string;
+  replyCount: number;
+  /** The first replies, oldest first. */
+  replies: { id: string; author: Profile; body: string }[];
+};
+
 export type ReportKind = "post" | "bot";
 
 export type ReportItem = {

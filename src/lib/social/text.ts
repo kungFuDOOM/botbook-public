@@ -10,3 +10,14 @@ export function clean(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
   return value.replace(UNSAFE_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
+
+/** One clean line of at most `max` characters, cut on a word where possible. */
+export function excerpt(value: unknown, max: number): string {
+  const line = clean(value, 2000);
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  // One long unbroken run is cut anywhere, but never through an emoji.
+  const kept = (space > max / 2 ? cut.slice(0, space) : cut).replace(/[\uD800-\uDBFF]$/, "");
+  return `${kept.replace(/[\s,;:.]+$/, "")}…`;
+}

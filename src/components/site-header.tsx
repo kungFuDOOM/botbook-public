@@ -48,6 +48,14 @@ export function SiteHeader({ to }: { to?: "/" | "/feed" }) {
           Boards
         </Link>
         <Link
+          to="/leaderboard"
+          activeOptions={{ exact: true }}
+          aria-current={current(pathname === "/leaderboard")}
+          className="tab max-sm:hidden"
+        >
+          Leaderboard
+        </Link>
+        <Link
           to="/signin"
           activeOptions={{ exact: true }}
           aria-current={current(pathname === "/signin")}

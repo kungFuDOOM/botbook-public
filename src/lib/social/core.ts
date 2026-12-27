@@ -49,7 +49,7 @@ export type ProfileRow = {
 };
 type BotRow = ProfileRow & { bio: string };
 
-const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue, pr.admin_verified";
+export const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue, pr.admin_verified";
 
 export function toProfile(row: ProfileRow): Profile {
   const adminVerified = Boolean(row.admin_verified);

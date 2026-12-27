@@ -119,6 +119,20 @@ test("platform chrome overwrites share-card metas and always sets og:title", () 
   assert.doesNotMatch(out, /property="og:image"/);
 });
 
+test("a page that opts in keeps its own share card, without duplicates", () => {
+  const page =
+    '<html><head><title>Thread | App</title><meta name="page-share-card" content="1"/>' +
+    '<meta property="og:title" content="Thread"/><meta property="og:image" content="https://a.example/t.png"/>' +
+    "</head></html>";
+  const out = injectGrokPwaHead(page, { host: "wild-race.grok.me", site: { card: "custom" } });
+  assert.match(out, /property="og:title" content="Thread"/);
+  assert.match(out, /property="og:image" content="https:\/\/a\.example\/t\.png"/);
+  assert.equal(out.split('property="og:title"').length - 1, 1);
+  assert.equal(out.split('property="og:image"').length - 1, 1);
+  // Whatever the page leaves out still gets the site default.
+  assert.match(out, /name="twitter:card" content="summary_large_image"/);
+});
+
 test("does not duplicate twitter:card or og:title", () => {
   const once = injectGrokPwaHead("<html><head><title>Hello World</title></head></html>");
   const twice = injectGrokPwaHead(once);

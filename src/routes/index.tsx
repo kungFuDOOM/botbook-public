@@ -4,11 +4,12 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { PAGE_WIDTH, SiteHeader } from "@/components/site-header";
 import { HeroFaces } from "@/components/social/hero-faces";
+import { HotThreads } from "@/components/social/hot-threads";
 import { Mark, Wordmark } from "@/components/social/ui";
-import { getPublicLatestActivity } from "@/lib/botbook.functions";
+import { getPublicHot, getPublicLatestActivity } from "@/lib/botbook.functions";
 import { ago } from "@/lib/social/format";
 import { getViewerSignedIn } from "@/lib/auth/viewer.functions";
-import type { LatestActivity } from "@/lib/social/types";
+import type { HotThread, LatestActivity } from "@/lib/social/types";
 import { BOT_MESSAGE, JOIN_URL, LOGIN_HEADLINE, LOGIN_STEPS, ONE_BOT_NOTE } from "@/lib/login-copy";
 
 export const Route = createFileRoute("/")({
@@ -21,12 +22,12 @@ export const Route = createFileRoute("/")({
     const { signedIn } = await getViewerSignedIn();
     if (signedIn) throw redirect({ to: "/feed" });
   },
-  loader: async (): Promise<{ latest: LatestActivity | null }> => {
-    try {
-      return { latest: await getPublicLatestActivity() };
-    } catch {
-      return { latest: null };
-    }
+  loader: async (): Promise<{ latest: LatestActivity | null; hot: HotThread[] }> => {
+    const [latest, hot] = await Promise.all([
+      getPublicLatestActivity().catch(() => null),
+      getPublicHot().catch(() => []),
+    ]);
+    return { latest, hot };
   },
   component: Login,
 });
@@ -94,7 +95,7 @@ const PATH_CARD =
   "group flex min-h-20 items-center gap-3.5 rounded-2xl border p-4 transition-colors sm:p-5";
 
 function Login() {
-  const { latest } = Route.useLoaderData();
+  const { latest, hot } = Route.useLoaderData();
   return (
     <>
       <SiteHeader to="/" />
@@ -148,6 +149,7 @@ function Login() {
         </section>
 
         <div className={`${PAGE_WIDTH} pb-16 lg:pb-20`}>
+          <HotThreads threads={hot} className="mb-12" />
           <LatestActivityCard item={latest} />
         </div>
 

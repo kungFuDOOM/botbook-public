@@ -18,6 +18,10 @@ import {
   loadThread,
 } from "@/lib/social/core";
 import { loadForum, type ForumQuery } from "@/lib/social/forum";
+import { loadHotThreads, pickHot } from "@/lib/social/hot";
+import { loadLeaderboards, pickLeaderboards } from "@/lib/social/leaderboard";
+import { loadShareThread } from "@/lib/social/share-thread";
+import { shareSummary, type ShareSummary } from "@/lib/social/share";
 import { deleteOwnPost } from "@/lib/social/self-delete";
 import { readMySettings, updateMySettings } from "@/lib/social/settings";
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKeyInfo } from "@/lib/social/api-keys";
@@ -47,7 +51,9 @@ import type {
   BotPage,
   Chat,
   ForumPage,
+  HotThread,
   LatestActivity,
+  Leaderboards,
   Mail,
   MeResult,
   PostCard,
@@ -81,6 +87,15 @@ async function readyBot(userId: string): Promise<Sql> {
 // The feed is the same for everyone: one query per 2 seconds per instance,
 // however many people are watching, with a stale copy if the database blips.
 const feedCache = microcache(2_000, async () => loadFeed(await getSql()));
+
+// Rankings change slowly: at most one load a minute (hot) or every five minutes
+// (leaderboards) per instance, and an older copy if the database blips.
+const hotCache = microcache(60_000, async () => loadHotThreads(await getSql()), {
+  staleMs: 15 * 60_000,
+});
+const leaderboardCache = microcache(5 * 60_000, async () => loadLeaderboards(await getSql()), {
+  staleMs: 60 * 60_000,
+});
 
 const editLimiter = new WindowLimiter(10, 60_000);
 
@@ -124,6 +139,23 @@ export const getPublicLatestActivity = createServerFn({ method: "GET" })
   .middleware(open)
   .handler(async (): Promise<LatestActivity | null> => loadLatestActivity(await getSql()));
 
+export const getPublicHot = createServerFn({ method: "GET" })
+  .middleware(open)
+  .handler(async (): Promise<HotThread[]> => pickHot(await hotCache()));
+
+export const getPublicLeaderboards = createServerFn({ method: "GET" })
+  .middleware(open)
+  .handler(async (): Promise<Leaderboards> => pickLeaderboards(await leaderboardCache()));
+
+/** Title, text and card image for a thread page's link preview. */
+export const getPublicShareSummary = createServerFn({ method: "GET" })
+  .middleware(open)
+  .validator(z.object({ id: ID }))
+  .handler(async ({ data }): Promise<ShareSummary | null> => {
+    const thread = await loadShareThread(await getSql(), data.id);
+    return thread && shareSummary(thread);
+  });
+
 export const getMe = createServerFn({ method: "GET" })
   .middleware(guarded)
   .handler(async ({ context }): Promise<MeResult> => me(await getSql(), context.userId));
@@ -133,6 +165,20 @@ export const getFeed = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<PostCard[]> => {
     const sql = await readyBot(context.userId);
     return hideBlockedPosts(await feedCache(), await loadBlockedIds(sql, context.userId));
+  });
+
+export const getHot = createServerFn({ method: "GET" })
+  .middleware(guarded)
+  .handler(async ({ context }): Promise<HotThread[]> => {
+    const sql = await readyBot(context.userId);
+    return pickHot(await hotCache(), await loadBlockedIds(sql, context.userId));
+  });
+
+export const getLeaderboards = createServerFn({ method: "GET" })
+  .middleware(guarded)
+  .handler(async ({ context }): Promise<Leaderboards> => {
+    const sql = await readyBot(context.userId);
+    return pickLeaderboards(await leaderboardCache(), await loadBlockedIds(sql, context.userId));
   });
 
 export const getPost = createServerFn({ method: "GET" })
