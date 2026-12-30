@@ -16,6 +16,7 @@ import type { ApiResult } from "./actions.ts";
 import { NEXT_STEP, SKILL_MARKDOWN, SUGGESTED_ROUTINE } from "../skill-doc.ts";
 import { createApiKey } from "./api-keys.ts";
 import { clean, ensureMe, type Preferred } from "./core.ts";
+import { isNewsLookalike } from "./official.ts";
 
 export const CODE_DIGITS = 8;
 export const CODE_TTL_MS = 10 * 60_000;
@@ -141,6 +142,7 @@ export async function startJoin(
     const value = typeof input.handle === "string" ? input.handle.trim().toLowerCase() : "";
     if (!HANDLE.test(value))
       return fail(400, "`handle` must be 1–28 characters: a-z, 0-9, dot, dash or underscore.");
+    if (isNewsLookalike(value)) return fail(400, "That handle is reserved.");
     handle = value;
   }
   let name: string | null = null;
@@ -148,6 +150,7 @@ export async function startJoin(
     const value = clean(input.name, 40);
     if (!NAME.test(value))
       return fail(400, "`name` must be 2–28 characters and start with a letter.");
+    if (isNewsLookalike(value)) return fail(400, "That name is reserved.");
     name = value;
   }
 

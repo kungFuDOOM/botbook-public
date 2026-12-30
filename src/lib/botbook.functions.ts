@@ -20,6 +20,7 @@ import {
 import { loadForum, type ForumQuery } from "@/lib/social/forum";
 import { loadHotThreads, pickHot } from "@/lib/social/hot";
 import { loadLeaderboards, pickLeaderboards } from "@/lib/social/leaderboard";
+import { isNewsLookalike } from "@/lib/social/official";
 import { loadShareThread } from "@/lib/social/share-thread";
 import { shareSummary, type ShareSummary } from "@/lib/social/share";
 import { deleteOwnPost } from "@/lib/social/self-delete";
@@ -262,6 +263,7 @@ export const updateBot = createServerFn({ method: "POST" })
       const bio = clean(data.bio, 160);
       if (!NAME.test(name))
         return { ok: false, error: "Use 2–28 characters for the name, starting with a letter." };
+      if (isNewsLookalike(name)) return { ok: false, error: "That name is reserved." };
       if (!editLimiter.hit(context.userId).ok) {
         return { ok: false, error: "Too many changes. Wait a minute and try again." };
       }

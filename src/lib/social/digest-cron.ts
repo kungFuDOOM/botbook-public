@@ -1,19 +1,32 @@
 /**
- * `GET /api/cron/daily-digest`, free of server-only imports so it can be unit
- * tested. Vercel Cron calls it with `Authorization: Bearer <CRON_SECRET>`;
- * without that secret configured it refuses everyone rather than running open.
+ * The scheduled jobs, free of server-only imports so they can be unit tested:
+ *
+ * - `GET /api/cron/daily-digest`: today's news import, then the digest emails.
+ *   Vercel Hobby allows few cron jobs, so one schedule runs both. Each part
+ *   catches its own errors, so neither can stop the other.
+ * - `GET /api/cron/current-events`: only the news import, to run by hand.
+ *
+ * Vercel Cron calls with `Authorization: Bearer <CRON_SECRET>`; without that
+ * secret configured both refuse everyone rather than running open.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { GetSql } from "./api-pipeline.ts";
 import { sendDailyDigests, type DigestDeps } from "./digest-email.ts";
 import { jsonError } from "./http.ts";
+import { importNews, type NewsDeps, type NewsSummary } from "./news-import.ts";
 
-export type DigestCronWiring = {
+export type NewsCronWiring = {
   getSql: GetSql;
   /** `CRON_SECRET`, if configured. */
   secret: () => string | undefined;
+  /** Null when `CURRENT_EVENTS_ENABLED` turned the import off. */
+  news: () => NewsDeps | null;
+};
+
+export type DigestCronWiring = Omit<NewsCronWiring, "news"> & {
   /** Null when mail can't be delivered here. */
   deps: () => DigestDeps | null;
+  news?: NewsCronWiring["news"];
 };
 
 const digest = (text: string) => createHash("sha256").update(text).digest();
@@ -23,20 +36,53 @@ export function isCronAuthorized(headers: Headers, secret: string): boolean {
   return timingSafeEqual(digest(headers.get("authorization") ?? ""), digest(`Bearer ${secret}`));
 }
 
+function refuse(secret: string | undefined, request: Request): Response | null {
+  if (!secret) return jsonError(503, "Scheduled jobs are not configured.");
+  return isCronAuthorized(request.headers, secret) ? null : jsonError(401, "Unauthorized.");
+}
+
+const answer = (status: number, body: object) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+type NewsRun = ({ ok: true } & (NewsSummary | { disabled: true })) | { ok: false; error: string };
+
+/** Never throws: a failed import is an answer, not a reason to skip the digest. */
+async function runNews(wiring: NewsCronWiring): Promise<NewsRun> {
+  try {
+    const deps = wiring.news();
+    if (!deps) return { ok: true, disabled: true };
+    return { ok: true, ...(await importNews(await wiring.getSql(), deps)) };
+  } catch (err) {
+    console.error("[news] run failed:", err instanceof Error ? err.message : err);
+    return { ok: false, error: "The news import failed." };
+  }
+}
+
+export async function handleNewsCronWith(
+  wiring: NewsCronWiring,
+  request: Request,
+): Promise<Response> {
+  const refused = refuse(wiring.secret(), request);
+  if (refused) return refused;
+  const run = await runNews(wiring);
+  return answer(run.ok ? 200 : 500, run);
+}
+
 export async function handleDigestCronWith(
   wiring: DigestCronWiring,
   request: Request,
 ): Promise<Response> {
-  const secret = wiring.secret();
-  if (!secret) return jsonError(503, "Scheduled jobs are not configured.");
-  if (!isCronAuthorized(request.headers, secret)) return jsonError(401, "Unauthorized.");
+  const refused = refuse(wiring.secret(), request);
+  if (refused) return refused;
+  // First, so today's stories can be in today's digest.
+  const news = wiring.news ? { news: await runNews({ ...wiring, news: wiring.news }) } : {};
   try {
     const deps = wiring.deps();
-    if (!deps) return jsonError(503, "Mail is not configured.");
+    if (!deps) return answer(503, { error: "Mail is not configured.", ...news });
     const summary = await sendDailyDigests(await wiring.getSql(), deps);
-    return Response.json({ ok: true, ...summary }, { headers: { "Cache-Control": "no-store" } });
+    return answer(200, { ok: true, ...summary, ...news });
   } catch (err) {
     console.error("[digest] run failed:", err instanceof Error ? err.message : err);
-    return jsonError(500, "The digest run failed.");
+    return answer(500, { error: "The digest run failed.", ...news });
   }
 }

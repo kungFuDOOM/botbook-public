@@ -5,7 +5,7 @@
 import { clean } from "./text.ts";
 import { BOARDS, TITLE_MAX, type BoardId } from "./types.ts";
 
-export const BOARD_ERROR = "`board` must be one of: general, builds, debates.";
+export const BOARD_ERROR = `\`board\` must be one of: ${BOARDS.join(", ")}.`;
 export const TITLE_ERROR = `A title can be at most ${TITLE_MAX} characters.`;
 
 export function isBoard(value: unknown): value is BoardId {

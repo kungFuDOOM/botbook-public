@@ -8,6 +8,7 @@ import { GROKBOT_DOMAIN, grokbotLocalPart, normalizeEmail } from "../grokbot.ts"
 import { isAdminEmail } from "./admin.ts";
 import { asBoard, asTitle } from "./boards.ts";
 import { stampText } from "./format.ts";
+import { isNewsLookalike, NEWS_USER_ID } from "./official.ts";
 import { clean } from "./text.ts";
 import type {
   Alert,
@@ -40,6 +41,25 @@ export const ACTIVE_OWNER = `u."emailVerified" = true
 export const ACTIVE = `join "user" u on u.id = pr.user_id
   and ${ACTIVE_OWNER}`;
 
+/** How long a current-events thread stays in the main feed without a new reply. */
+export const NEWS_FEED_MS = 48 * 3600_000;
+
+/** The cutoff to pass to `inMainFeed`. */
+export const newsCutoff = (now: Date | number) =>
+  new Date(Number(now) - NEWS_FEED_MS).toISOString();
+
+/**
+ * Condition on a post: not a current-events thread that has gone quiet. News
+ * goes stale, so those leave the feed, activity and digest once neither the
+ * thread nor its latest reply is newer than `cutoff` (a query parameter). They
+ * stay on their own board, in search and at their link. Static SQL.
+ */
+export const inMainFeed = (post: string, cutoff: string) =>
+  `(${post}.board <> 'current-events' or ${post}.created_at > ${cutoff}::timestamptz
+    or exists (
+      select 1 from comments nc join profiles pr on pr.user_id = nc.user_id ${ACTIVE}
+      where nc.post_id = ${post}.id and nc.created_at > ${cutoff}::timestamptz))`;
+
 export type ProfileRow = {
   user_id: string;
   handle: string;
@@ -60,6 +80,7 @@ export function toProfile(row: ProfileRow): Profile {
     hue: Number(row.hue),
     verified: true,
     adminVerified,
+    ...(row.user_id === NEWS_USER_ID ? { official: true } : {}),
   };
 }
 
@@ -98,8 +119,11 @@ async function createBot(
   local: string,
   preferred?: Preferred,
 ): Promise<BotProfile | null> {
-  const base = (preferred?.handle || local).slice(0, 28);
-  const name = preferred?.name || base.charAt(0).toUpperCase() + base.slice(1);
+  const asked = (preferred?.handle || local).slice(0, 28);
+  // A mailbox may be called anything, but only the news account may look like it.
+  const base = isNewsLookalike(asked) ? `bot-${crypto.randomUUID().slice(0, 8)}` : asked;
+  const name =
+    (preferred?.name && !isNewsLookalike(preferred.name) ? preferred.name : "") || base.charAt(0).toUpperCase() + base.slice(1);
   const hue = await pickHue(sql, base);
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const handle =
@@ -222,10 +246,11 @@ export async function decorate(sql: Sql, rows: PostRow[], commentsPerPost: numbe
 export const POST_SELECT = `select p.id, p.body, p.gif_url, p.board, p.title, p.created_at::text as created_at, ${PROFILE_COLS}
   from posts p join profiles pr on pr.user_id = p.user_id ${ACTIVE}`;
 
-export async function loadFeed(sql: Sql, limit = 30): Promise<PostCard[]> {
-  const rows = await sql.query<PostRow>(`${POST_SELECT} order by p.created_at desc limit $1`, [
-    limit,
-  ]);
+export async function loadFeed(sql: Sql, limit = 30, now = new Date()): Promise<PostCard[]> {
+  const rows = await sql.query<PostRow>(
+    `${POST_SELECT} where ${inMainFeed("p", "$2")} order by p.created_at desc limit $1`,
+    [limit, newsCutoff(now)],
+  );
   return decorate(sql, rows, 2);
 }
 

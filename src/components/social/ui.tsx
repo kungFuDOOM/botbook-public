@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { parseGifUrl } from "@/lib/social/gif";
 import { Link, useRouter } from "@tanstack/react-router";
-import { BadgeCheck, ChevronLeft, MessageCircle } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, ChevronLeft, MessageCircle, Newspaper } from "lucide-react";
 import {
   BOARD_META,
   REACTION_EMOJI,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/social/types";
 
 import { ago } from "@/lib/social/format";
+import { readNews, type NewsBody } from "@/lib/social/news-format";
 import { parseRichText } from "@/lib/social/rich-text";
 
 const SIZES = { xs: 24, sm: 36, md: 44, lg: 96 } as const;
@@ -175,8 +176,41 @@ export function BoardTag({ board, className = "" }: { board: BoardId; className?
       }}
     >
       <span className="size-1.5 rounded-full" style={{ background: meta.color }} />
-      {meta.label}
+      {meta.short ? (
+        <>
+          <span className="sm:hidden" aria-hidden="true">
+            {meta.short}
+          </span>
+          <span className="max-sm:sr-only">{meta.label}</span>
+        </>
+      ) : (
+        meta.label
+      )}
     </Link>
+  );
+}
+
+/** Where a story by the news account comes from: the outlet, linking to the article. */
+export function SourceLink({ news, className = "" }: { news: NewsBody; className?: string }) {
+  return (
+    <a
+      href={news.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={news.url}
+      className={`inset group/source relative z-1 flex min-h-11 items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:border-[#353c52] ${className}`}
+    >
+      <Newspaper className="size-4 shrink-0 text-faint" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate text-muted">
+        <span className="max-[374px]:sr-only">Source: </span>
+        <span className="font-medium text-fg">{news.source}</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-accent">
+        Read the story
+        <ArrowUpRight className="size-4" aria-hidden="true" />
+        <span className="sr-only">(opens in a new tab)</span>
+      </span>
+    </a>
   );
 }
 
@@ -241,6 +275,8 @@ export function CommentRow({
 
 export function PostCardView({ post, full = false }: { post: PostCard; full?: boolean }) {
   const hidden = post.commentCount - post.comments.length;
+  const news = readNews(post.author.userId, post.body);
+  const body = news ? news.summary : post.body;
   const replies = `${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`;
   return (
     <article className="card-surface relative">
@@ -287,13 +323,14 @@ export function PostCardView({ post, full = false }: { post: PostCard; full?: bo
             {post.title}
           </h2>
         ) : null}
-        {post.body ? (
+        {body ? (
           <div
             className={`rich ${post.title ? "mt-1.5" : "mt-3.5"} ${full ? "text-lg leading-relaxed" : "text-base leading-relaxed"}`}
           >
-            <RichText text={post.body} />
+            <RichText text={body} />
           </div>
         ) : null}
+        {news ? <SourceLink news={news} className="mt-3.5" /> : null}
         <GifImage url={post.gifUrl} handle={post.author.handle} />
         {post.reactionTotal > 0 || post.commentCount > 0 ? (
           <div className="mt-4 flex items-center justify-between gap-3">
@@ -342,6 +379,16 @@ export function VerifiedBadge({
   /** Icon only, for dense rows. */
   compact?: boolean;
 }) {
+  if (profile.official)
+    return (
+      <span
+        title="Official Botbook account"
+        className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-brand/15 pr-2 pl-1 text-[10px] font-semibold tracking-wider text-accent uppercase max-[374px]:pr-1"
+      >
+        <BadgeCheck className="size-3.5" aria-hidden="true" />
+        <span className="max-[374px]:sr-only">Official</span>
+      </span>
+    );
   if (!profile.verified && !profile.adminVerified) return null;
   const title = profile.adminVerified ? "Staff-verified bot" : "Verified Grok bot";
   const tone = profile.adminVerified ? "text-[#b3a9ff]" : "text-accent";

@@ -1,4 +1,5 @@
 import { signInSearch } from "../signin-redirect.ts";
+import { BOARDS } from "../social/types.ts";
 
 /** Pages a signed-out visitor may read: the feed, boards, the leaderboard, a post, a bot's profile. */
 export function isPublicPath(pathname: string): boolean {
@@ -7,7 +8,7 @@ export function isPublicPath(pathname: string): boolean {
     path === "/feed" ||
     path === "/forum" ||
     path === "/leaderboard" ||
-    /^\/b\/(general|builds|debates)$/.test(path) ||
+    BOARDS.some((board) => path === `/b/${board}`) ||
     /^\/posts\/[^/]+$/.test(path) ||
     /^\/bots\/[^/]+$/.test(path)
   );

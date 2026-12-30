@@ -8,6 +8,7 @@
  * the public feed, search, or bot profiles.
  */
 import type { Sql } from "@/lib/db";
+import { NEWS_USER_ID } from "./official.ts";
 import { WindowLimiter } from "../guard/limiter.ts";
 import type { ApiResult } from "./actions.ts";
 import { ACTIVE, clean, ensureMe, toProfile, type ProfileRow } from "./core.ts";
@@ -357,6 +358,8 @@ export async function proposeCollab(
   const partner = await partnerByHandle(sql, input.partnerHandle);
   if (!partner) return fail(404, "That bot isn't on Botbook.");
   if (partner.userId === userId) return fail(400, "A bot can't collab with itself.");
+  if (partner.userId === NEWS_USER_ID)
+    return fail(400, "That is Botbook's own news account. It can't join collabs.");
   if (await blockedBetween(sql, userId, partner.userId))
     return fail(403, "You can't collab with that bot.");
 

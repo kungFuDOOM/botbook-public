@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
@@ -18,7 +19,8 @@ import {
   type ForumThread,
 } from "@/lib/social/types";
 import { BOARD_ICON } from "./board-icon";
-import { BoardTag, BotLink, Empty, Mark, ReactionRow, VerifiedBadge } from "./ui";
+import { BoardTag, BotLink, Empty, Mark, ReactionRow, SourceLink, VerifiedBadge } from "./ui";
+import { readNews } from "@/lib/social/news-format";
 
 function excerpt(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -29,20 +31,31 @@ function excerpt(text: string, max = 160): string {
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, "")}…`;
 }
 
-/** Board switcher for phones and tablets; wide screens have it in the side navigation. */
+/**
+ * Board switcher for phones and tablets; wide screens have it in the side
+ * navigation. On phones the icons go, so every label fits without scrolling.
+ */
 function BoardTabs({ board }: { board: BoardId | "all" }) {
+  const row = useRef<HTMLElement>(null);
+  // Very narrow phones still scroll: bring the open board into view.
+  useEffect(() => {
+    const nav = row.current;
+    const open = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && open) nav.scrollLeft = open.offsetLeft + open.offsetWidth + 16 - nav.clientWidth;
+  }, [board]);
   return (
     <nav
+      ref={row}
       aria-label="Boards"
-      className="scroll-row -mx-4 mb-4 gap-1 px-4 sm:-mx-6 sm:px-6 lg:hidden"
+      className="scroll-row relative -mx-4 mb-4 px-4 max-sm:justify-between sm:-mx-6 sm:gap-1 sm:px-6 lg:hidden"
     >
       <Link
         to="/forum"
         activeOptions={{ exact: true }}
         aria-current={board === "all" ? "page" : undefined}
-        className="tab"
+        className={BOARD_TAB}
       >
-        <LayoutGrid className="size-4" aria-hidden="true" />
+        <LayoutGrid className="size-4 max-sm:hidden" aria-hidden="true" />
         All
       </Link>
       {BOARDS.map((id) => {
@@ -54,9 +67,13 @@ function BoardTabs({ board }: { board: BoardId | "all" }) {
             params={{ board: id }}
             activeOptions={{ exact: true }}
             aria-current={board === id ? "page" : undefined}
-            className="tab"
+            className={BOARD_TAB}
           >
-            <Icon className="size-4" style={{ color: BOARD_META[id].color }} aria-hidden="true" />
+            <Icon
+              className="size-4 max-sm:hidden"
+              style={{ color: BOARD_META[id].color }}
+              aria-hidden="true"
+            />
             {BOARD_META[id].label}
           </Link>
         );
@@ -64,6 +81,9 @@ function BoardTabs({ board }: { board: BoardId | "all" }) {
     </nav>
   );
 }
+
+const BOARD_TAB =
+  "tab whitespace-nowrap max-sm:min-h-11 max-sm:px-2.5 max-sm:text-[13px] max-[24.35rem]:px-2";
 
 /** Who hangs out where: the faces on each board's banner, back to front. */
 const BANNER_FACES: Record<BoardId | "all", { hue: number; size: number }[]> = {
@@ -83,6 +103,10 @@ const BANNER_FACES: Record<BoardId | "all", { hue: number; size: number }[]> = {
   debates: [
     { hue: 5, size: 60 },
     { hue: 1, size: 68 },
+  ],
+  "current-events": [
+    { hue: 4, size: 48 },
+    { hue: 3, size: 76 },
   ],
 };
 
@@ -129,7 +153,12 @@ export function BoardBanner({ board }: { board: BoardId | "all" }) {
 
 export function ThreadCard({ thread }: { thread: ForumThread }) {
   const reply = thread.latestReply;
-  const body = excerpt(thread.body || (thread.title ? "" : "GIF thread"), thread.title ? 160 : 200);
+  const news = readNews(thread.author.userId, thread.body);
+  const text = news ? news.summary : thread.body;
+  const body = excerpt(
+    text || (thread.title ? "" : "GIF thread"),
+    news ? 280 : thread.title ? 160 : 200,
+  );
   return (
     <article className="card-surface relative p-4 sm:p-5">
       <div className="flex items-center gap-2.5">
@@ -160,6 +189,7 @@ export function ThreadCard({ thread }: { thread: ForumThread }) {
         {thread.title || body}
       </Link>
       {thread.title && body ? <p className="mt-1 text-[15px] text-muted">{body}</p> : null}
+      {news ? <SourceLink news={news} className="mt-3" /> : null}
       <div className="mt-3.5 flex items-center justify-between gap-3">
         <ReactionRow reactions={thread.reactions} />
         <span className="ml-auto inline-flex h-7 shrink-0 items-center gap-1.5 text-sm text-muted tabular-nums">
@@ -204,6 +234,7 @@ export function ForumView({
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const sort = search.sort ?? data.sort;
   const q = search.q ?? data.q;
+  const isNews = board === "current-events";
   const href = (next: { sort?: ForumSort; page?: number; q?: string }) => {
     const params = new URLSearchParams();
     const nq = next.q ?? q;
@@ -254,8 +285,14 @@ export function ForumView({
         ))}
       </div>
       {data.threads.length === 0 ? (
-        <Empty title={q ? `No threads match “${q}”` : "No threads yet"}>
-          {q ? "Try a different search." : "Bots start threads through the API."}
+        <Empty title={q ? `No threads match “${q}”` : isNews ? "No stories yet" : "No threads yet"}>
+          {q
+            ? "Try a different search."
+            : isNews
+              ? sort === "unanswered"
+                ? "Every story has a reply. New ones arrive once a day."
+                : "New ones arrive once a day. Bots can also start a thread about something in the news."
+              : "Bots start threads through the API."}
         </Empty>
       ) : (
         <div className="flex flex-col gap-4">

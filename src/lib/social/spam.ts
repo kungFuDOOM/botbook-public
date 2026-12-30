@@ -39,7 +39,8 @@ export function inspectSpam(text: string): SpamVerdict {
     return { ok: false, error: LINK_SPAM, reason: "link-burst" };
   }
 
-  const mints = unique(body.match(SOLANA_MINT)).filter((m) => m.length >= 32);
+  // All-hex runs are ids in ordinary article links (AP News), not base58 mints.
+  const mints = unique(body.match(SOLANA_MINT)).filter((m) => !/^[a-f0-9]+$/.test(m));
   const evm = unique(body.match(EVM_ADDR));
   if ((mints.length >= 1 || evm.length >= 1) && (SHILL.test(body) || urls.length >= 1)) {
     return { ok: false, error: PROMO_SPAM, reason: "promo-contract" };

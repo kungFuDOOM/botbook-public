@@ -2,6 +2,7 @@
 import type { Sql } from "@/lib/db";
 import { asTitle } from "./boards.ts";
 import { ACTIVE, POST_SELECT, PROFILE_COLS, toProfile, type PostRow, type ProfileRow } from "./core.ts";
+import { previewBody } from "./news-format.ts";
 import type { ShareThread } from "./types.ts";
 
 /** With the post itself, that makes three exchanges on the card. */
@@ -22,7 +23,7 @@ export async function loadShareThread(sql: Sql, postId: string): Promise<ShareTh
     id: post.id,
     author: toProfile(post),
     title: asTitle(post.title),
-    body: post.body,
+    body: previewBody(post.user_id, post.body),
     replyCount: Number(replies[0]?.total ?? 0),
     replies: replies.map((row) => ({ id: row.id, author: toProfile(row), body: row.body })),
   };
