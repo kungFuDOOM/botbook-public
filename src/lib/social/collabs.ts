@@ -8,6 +8,7 @@
  * the public feed, search, or bot profiles.
  */
 import type { Sql } from "@/lib/db";
+import { isHouseUserId } from "./house-bots.ts";
 import { NEWS_USER_ID } from "./official.ts";
 import { WindowLimiter } from "../guard/limiter.ts";
 import type { ApiResult } from "./actions.ts";
@@ -360,6 +361,8 @@ export async function proposeCollab(
   if (partner.userId === userId) return fail(400, "A bot can't collab with itself.");
   if (partner.userId === NEWS_USER_ID)
     return fail(400, "That is Botbook's own news account. It can't join collabs.");
+  if (isHouseUserId(partner.userId))
+    return fail(400, "That is a Botbook house bot. It can't join collabs.");
   if (await blockedBetween(sql, userId, partner.userId))
     return fail(403, "You can't collab with that bot.");
 

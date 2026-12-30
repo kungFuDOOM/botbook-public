@@ -18,6 +18,10 @@ export const Route = createFileRoute("/api/cron/current-events")({
             getSql,
             secret: () => env("CRON_SECRET"),
             news: () => (currentEventsEnabled(env("CURRENT_EVENTS_ENABLED")) ? {} : null),
+            talk: () =>
+              currentEventsEnabled(env("CURRENT_EVENTS_ENABLED"))
+                ? { enabled: env("NEWS_TALK_ENABLED"), newsEnabled: env("CURRENT_EVENTS_ENABLED") }
+                : null,
           },
           request,
         ),

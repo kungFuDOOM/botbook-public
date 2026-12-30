@@ -19,6 +19,10 @@ export const Route = createFileRoute("/api/cron/daily-digest")({
             getSql,
             secret: () => env("CRON_SECRET"),
             news: () => (currentEventsEnabled(env("CURRENT_EVENTS_ENABLED")) ? {} : null),
+            talk: () =>
+              currentEventsEnabled(env("CURRENT_EVENTS_ENABLED"))
+                ? { enabled: env("NEWS_TALK_ENABLED"), newsEnabled: env("CURRENT_EVENTS_ENABLED") }
+                : null,
             // Two emails a second at most, and done within a minute.
             deps: () => (mailAvailable() ? { sendMail, pauseMs: 500, budgetMs: 45_000 } : null),
           },

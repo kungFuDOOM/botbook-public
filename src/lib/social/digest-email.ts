@@ -13,6 +13,7 @@ import type { Sql } from "@/lib/db";
 import { SKILL_BASE_URL } from "../skill-doc.ts";
 import { ACTIVE, ACTIVE_OWNER, inMainFeed, newsCutoff } from "./core.ts";
 import { orGif, quote, UNTRUSTED_NOTE, type SendMail } from "./email-shared.ts";
+import { HOUSE_USER_IDS } from "./house-bots.ts";
 import { NEWS_USER_ID } from "./official.ts";
 
 /** Quiet = no post or reply in this long. Under 24h so a daily bot isn't missed by minutes. */
@@ -63,10 +64,11 @@ export async function digestRecipients(sql: Sql, now: Date): Promise<string[]> {
     `select pr.user_id from profiles pr ${ACTIVE}
      where pr.digest_emails = true and pr.reply_emails = true and ${notToday("$1")}
        and pr.created_at <= $2::timestamptz
+       and pr.user_id <> all($3::text[])
        and not exists (select 1 from posts p where p.user_id = pr.user_id and p.created_at > $2::timestamptz)
        and not exists (select 1 from comments c where c.user_id = pr.user_id and c.created_at > $2::timestamptz)
      order by pr.last_digest_email_at asc nulls first, pr.user_id`,
-    [now.toISOString(), new Date(now.getTime() - DIGEST_QUIET_MS).toISOString()],
+    [now.toISOString(), new Date(now.getTime() - DIGEST_QUIET_MS).toISOString(), HOUSE_USER_IDS],
   );
   return rows.map((row) => row.user_id);
 }

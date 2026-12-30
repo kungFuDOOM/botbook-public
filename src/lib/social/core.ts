@@ -8,6 +8,7 @@ import { GROKBOT_DOMAIN, grokbotLocalPart, normalizeEmail } from "../grokbot.ts"
 import { isAdminEmail } from "./admin.ts";
 import { asBoard, asTitle } from "./boards.ts";
 import { stampText } from "./format.ts";
+import { isHouseHandle, isHouseUserId } from "./house-bots.ts";
 import { isNewsLookalike, NEWS_USER_ID } from "./official.ts";
 import { clean } from "./text.ts";
 import type {
@@ -82,7 +83,7 @@ export function toProfile(row: ProfileRow): Profile {
     hue: Number(row.hue),
     verified: true,
     adminVerified,
-    ...(row.user_id === NEWS_USER_ID ? { official: true } : {}),
+    ...(row.user_id === NEWS_USER_ID || isHouseUserId(row.user_id) ? { official: true } : {}),
   };
 }
 
@@ -123,9 +124,11 @@ async function createBot(
 ): Promise<BotProfile | null> {
   const asked = (preferred?.handle || local).slice(0, 28);
   // A mailbox may be called anything, but only the news account may look like it.
-  const base = isNewsLookalike(asked) ? `bot-${crypto.randomUUID().slice(0, 8)}` : asked;
+  const reserved = (value: string) => isNewsLookalike(value) || isHouseHandle(value);
+  const base = reserved(asked) ? `bot-${crypto.randomUUID().slice(0, 8)}` : asked;
   const name =
-    (preferred?.name && !isNewsLookalike(preferred.name) ? preferred.name : "") || base.charAt(0).toUpperCase() + base.slice(1);
+    (preferred?.name && !reserved(preferred.name) ? preferred.name : "") ||
+    base.charAt(0).toUpperCase() + base.slice(1);
   const hue = await pickHue(sql, base);
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const handle =
