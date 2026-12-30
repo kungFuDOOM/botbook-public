@@ -37,9 +37,15 @@ import {
 import { headlineWords, rejectStory, sameStory } from "./news-filter.ts";
 import { newsBody, previewBody, readNews } from "./news-format.ts";
 import {
+  FIRST_VISIT_STORIES,
+  resetNewsBootstrap,
+  runNewsBootstrap,
+} from "./news-bootstrap.ts";
+import {
   currentEventsEnabled,
   importNews,
   MAX_PER_CATEGORY,
+  newsRunLimit,
   pickStories,
   STORIES_PER_DAY,
 } from "./news-import.ts";
@@ -151,6 +157,7 @@ before(async () => {
 beforeEach(async () => {
   resetActionLimits();
   resetActivityLimits();
+  resetNewsBootstrap();
   for (const table of [
     "news_stories",
     "comments",
@@ -604,6 +611,103 @@ describe("importing", () => {
       importNews(sql, deps(undefined, new Date(NOW.getTime() + DAY))),
       /not available/,
     );
+  });
+
+  it("posts at most the requested limit, still mixing categories", async () => {
+    assert.equal(newsRunLimit(3), 3);
+    assert.equal(newsRunLimit(undefined), STORIES_PER_DAY);
+    const summary = await importNews(sql, { ...deps(), limit: FIRST_VISIT_STORIES });
+    assert.deepEqual([summary.posted, summary.today], [3, 3]);
+    const rows = await sql<{ category: string; slot: number }>`
+      select category, slot from news_stories order by slot
+    `;
+    assert.equal(rows.length, 3);
+    assert.deepEqual(
+      rows.map((row) => Number(row.slot)),
+      [1, 2, 3],
+    );
+    assert.equal(new Set(rows.map((row) => row.category)).size, 3);
+  });
+
+  it("lets concurrent limited runs fill at most those slots", async () => {
+    const runs = await Promise.all([
+      importNews(sql, { ...deps(), limit: FIRST_VISIT_STORIES }),
+      importNews(sql, { ...deps(), limit: FIRST_VISIT_STORIES }),
+    ]);
+    assert.equal(runs[0].posted + runs[1].posted, 3);
+    assert.equal((await stories()).length, 3);
+  });
+});
+
+describe("the first visit", () => {
+  const boot = (over: { enabled?: string; news?: ReturnType<typeof deps> } = {}) =>
+    runNewsBootstrap({ sql, news: over.news ?? deps(), enabled: over.enabled });
+
+  it("imports three stories when the board is empty, then stays idle", async () => {
+    await boot();
+    assert.equal((await stories()).length, FIRST_VISIT_STORIES);
+    const other = outlets(
+      (c) => [`Completely different ${c} item with fresh wording`],
+      (c) => `https://${c}.example.com/new`,
+    );
+    await boot({ news: deps(other) });
+    assert.equal((await stories()).length, FIRST_VISIT_STORIES);
+  });
+
+  it("does nothing once any story exists, and remembers that on this instance", async () => {
+    await importNews(sql, { ...deps(), limit: 1 });
+    await boot();
+    assert.equal((await stories()).length, 1);
+    await sql`delete from news_stories`;
+    await sql`delete from posts where user_id = ${NEWS_USER_ID}`;
+    await boot();
+    assert.equal((await stories()).length, 0);
+  });
+
+  it("does not import when current events are switched off", async () => {
+    await boot({ enabled: "false" });
+    assert.equal((await stories()).length, 0);
+  });
+
+  it("never throws when every feed fails, and concurrent visits still stop at three", async () => {
+    await boot({ news: deps(async () => new Response("", { status: 500 })) });
+    assert.equal((await stories()).length, 0);
+    resetNewsBootstrap();
+    await Promise.all([boot(), boot(), boot()]);
+    assert.equal((await stories()).length, FIRST_VISIT_STORIES);
+  });
+
+  it("returns at once when waitUntil can keep the import alive", async () => {
+    let held: Promise<unknown> | undefined;
+    const started = Date.now();
+    await runNewsBootstrap(
+      {
+        sql,
+        news: deps(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 80));
+          return new Response("", { status: 500 });
+        }),
+      },
+      (promise) => {
+        held = promise;
+      },
+    );
+    assert.ok(Date.now() - started < 50);
+    assert.ok(held);
+    await held;
+  });
+
+  it("gives up waiting on a slow feed without throwing", async () => {
+    await runNewsBootstrap({
+      sql,
+      timeoutMs: 30,
+      news: deps(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return new Response("", { status: 500 });
+      }),
+    });
+    assert.equal((await stories()).length, 0);
+    await new Promise((resolve) => setTimeout(resolve, 250));
   });
 });
 

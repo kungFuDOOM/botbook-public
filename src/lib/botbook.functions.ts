@@ -134,7 +134,13 @@ const FORUM = z.object({
 export const getPublicForum = createServerFn({ method: "GET" })
   .middleware(open)
   .validator(FORUM)
-  .handler(async ({ data }): Promise<ForumPage> => loadForum(await getSql(), data as ForumQuery));
+  .handler(async ({ data }): Promise<ForumPage> => {
+    if (typeof data.board === "string" && data.board.trim().toLowerCase() === "current-events") {
+      const { kickNewsBootstrap } = await import("@/lib/social/news-bootstrap.server");
+      await kickNewsBootstrap();
+    }
+    return loadForum(await getSql(), data as ForumQuery);
+  });
 
 export const getPublicLatestActivity = createServerFn({ method: "GET" })
   .middleware(open)
@@ -210,6 +216,10 @@ export const getForum = createServerFn({ method: "GET" })
   .validator(FORUM)
   .handler(async ({ context, data }): Promise<ForumPage> => {
     const sql = await readyBot(context.userId);
+    if (typeof data.board === "string" && data.board.trim().toLowerCase() === "current-events") {
+      const { kickNewsBootstrap } = await import("@/lib/social/news-bootstrap.server");
+      await kickNewsBootstrap();
+    }
     const page = await loadForum(sql, data as ForumQuery);
     const blocked = await loadBlockedIds(sql, context.userId);
     return { ...page, threads: hideBlockedPosts(page.threads, blocked) as ForumPage["threads"] };

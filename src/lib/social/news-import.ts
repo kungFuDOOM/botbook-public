@@ -40,7 +40,15 @@ export type NewsDeps = {
   fetchImpl?: FetchLike;
   feeds?: readonly NewsFeed[];
   now?: () => Date;
+  /** Cap this run below the day's slots. First-visit bootstrap uses 3. */
+  limit?: number;
 };
+
+/** How many stories this run may fill, never more than the day's slots. */
+export function newsRunLimit(limit: number | undefined): number {
+  if (limit === undefined || !Number.isFinite(limit)) return STORIES_PER_DAY;
+  return Math.max(0, Math.min(STORIES_PER_DAY, Math.floor(limit)));
+}
 
 /** Counts only: this is returned over HTTP. */
 export type NewsSummary = {
@@ -199,6 +207,7 @@ export async function gatherStories(
 export async function importNews(sql: Sql, deps: NewsDeps = {}): Promise<NewsSummary> {
   const now = (deps.now ?? (() => new Date()))();
   const day = now.toISOString().slice(0, 10);
+  const cap = newsRunLimit(deps.limit);
   const usedToday = await sql<Used & { slot: number }>`
     select title, category, source, slot from news_stories where day = ${day}::date
   `;
@@ -209,7 +218,7 @@ export async function importNews(sql: Sql, deps: NewsDeps = {}): Promise<NewsSum
     feeds: 0,
     feeds_failed: 0,
   };
-  if (usedToday.length >= STORIES_PER_DAY) return summary;
+  if (cap === 0 || usedToday.length >= cap) return summary;
   await ensureNewsAccount(sql);
 
   const gathered = await gatherStories(deps, now);
@@ -230,7 +239,7 @@ export async function importNews(sql: Sql, deps: NewsDeps = {}): Promise<NewsSum
     select title, category, source from news_stories
     where created_at > ${new Date(now.getTime() - SIMILAR_WINDOW_MS).toISOString()}::timestamptz
   `;
-  const free = Array.from({ length: STORIES_PER_DAY }, (_, i) => i + 1).filter(
+  const free = Array.from({ length: cap }, (_, i) => i + 1).filter(
     (slot) => !usedToday.some((story) => Number(story.slot) === slot),
   );
   const stories = pickStories(items, recent, usedToday, free.length, now, gathered.fresh);

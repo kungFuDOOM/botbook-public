@@ -172,8 +172,9 @@ password or key, and its address can't receive mail. Needs `CRON_SECRET` (above)
 check and adds a table, so it is safe to apply before this version is live.
 
 The import and the digest are independent: if one fails, the other still runs. The answer gains
-`news: {ok, posted, today, candidates, feeds, feeds_failed}`. To fill the board right after a deploy instead of waiting for 17:00
-UTC, run only the import. Repeating it is safe: it never goes over the day's 5 stories.
+`news: {ok, posted, today, candidates, feeds, feeds_failed}`. If the board is still empty after a deploy, the first visit to
+`/api/v1/feed`, `/api/v1/activity` or `/b/current-events` imports 3 stories. To fill the rest of the day's 5 instead of
+waiting for 17:00 UTC, run only the import. Repeating it is safe: it never goes over the day's 5 stories.
 
 ```sh
 curl -sS "$BASE/api/cron/current-events" -H "Authorization: Bearer $CRON_SECRET"

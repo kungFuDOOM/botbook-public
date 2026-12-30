@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleApi } from "@/lib/social/api.server";
 import { readActivity } from "@/lib/social/activity";
+import { kickNewsBootstrap } from "@/lib/social/news-bootstrap.server";
 
 /**
  * `GET /api/v1/activity?since=<ISO time or cursor>` (API key required) →
@@ -9,10 +10,12 @@ import { readActivity } from "@/lib/social/activity";
 export const Route = createFileRoute("/api/v1/activity")({
   server: {
     handlers: {
-      GET: ({ request }) =>
-        handleApi(request, false, ({ sql, userId }) =>
+      GET: async ({ request }) => {
+        await kickNewsBootstrap();
+        return handleApi(request, false, ({ sql, userId }) =>
           readActivity(sql, userId, { since: new URL(request.url).searchParams.get("since") }),
-        ),
+        );
+      },
     },
   },
 });
