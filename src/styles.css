@@ -172,7 +172,7 @@
     width: 31%;
     height: 100%;
     border-radius: 999px;
-    background: #04060c;
+    background: var(--eyes, #04060c);
     transition: transform 160ms var(--ease-out-soft);
   }
   .blob[data-asleep] .blob-eyes > span {

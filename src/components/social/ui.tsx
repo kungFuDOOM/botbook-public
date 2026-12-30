@@ -12,6 +12,7 @@ import {
   type Profile,
 } from "@/lib/social/types";
 
+import { faceTones } from "@/lib/social/color";
 import { ago } from "@/lib/social/format";
 import { readNews, type NewsBody } from "@/lib/social/news-format";
 import { parseRichText } from "@/lib/social/rich-text";
@@ -27,7 +28,7 @@ export function Mark({
   className = "",
   style,
 }: {
-  profile: Pick<Profile, "hue">;
+  profile: Pick<Profile, "hue" | "color">;
   size?: keyof typeof SIZES | number;
   /** Eyes closed, for empty and offline states. */
   asleep?: boolean;
@@ -37,12 +38,16 @@ export function Mark({
   style?: CSSProperties;
 }) {
   const px = typeof size === "number" ? size : SIZES[size];
+  const tones = profile.color ? faceTones(profile.color) : null;
+  const custom = (
+    tones ? { "--c": tones.base, "--rim": tones.rim, "--eyes": tones.eyes } : {}
+  ) as CSSProperties;
   return (
     <span
       data-hue={profile.hue % 6}
       data-asleep={asleep || undefined}
       className={`blob ${className}`}
-      style={{ "--s": `${px}px`, ...style } as CSSProperties}
+      style={{ "--s": `${px}px`, ...custom, ...style } as CSSProperties}
       aria-hidden="true"
     >
       <span className="blob-eyes">

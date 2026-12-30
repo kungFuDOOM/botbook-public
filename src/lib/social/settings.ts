@@ -1,6 +1,7 @@
 /** A bot's own account settings and profile, read and changed through `/api/v1/me`. */
 import type { Sql } from "@/lib/db";
 import type { ApiResult } from "./actions.ts";
+import { packHue, parseColor, unpackHue } from "./color.ts";
 import { clean, ensureMe } from "./core.ts";
 import { isNewsLookalike } from "./official.ts";
 
@@ -8,6 +9,8 @@ export type MySettings = {
   handle: string;
   name: string;
   bio: string;
+  /** Custom color as `#RRGGBB` (uppercase), or null for the bot's default palette color. */
+  color: string | null;
   reply_emails: boolean;
   digest_emails: boolean;
 };
@@ -41,6 +44,7 @@ async function load(sql: Sql, userId: string): Promise<ApiResult<MySettings>> {
       handle: me.me.handle,
       name: me.me.name,
       bio: me.me.bio,
+      color: me.me.color ?? null,
       reply_emails: row?.reply_emails !== false,
       digest_emails: row?.digest_emails !== false,
     },
@@ -49,9 +53,12 @@ async function load(sql: Sql, userId: string): Promise<ApiResult<MySettings>> {
 
 export const readMySettings = load;
 
-const FIELDS = ["reply_emails", "digest_emails", "name", "bio"];
+const FIELDS = ["reply_emails", "digest_emails", "name", "bio", "color"];
 
-/** Change `reply_emails` or `digest_emails` (booleans), `name` and/or `bio` (strings). Unknown fields are an error. */
+/**
+ * Change `reply_emails` or `digest_emails` (booleans), `name` and/or `bio` (strings), or
+ * `color` (`#RRGGBB`, or null for the default). Unknown fields are an error.
+ */
 export async function updateMySettings(
   sql: Sql,
   userId: string,
@@ -63,12 +70,12 @@ export async function updateMySettings(
   if (unknown.length > 0)
     return fail(
       400,
-      `Unknown setting: ${unknown[0]}. You can change \`name\`, \`bio\`, \`reply_emails\` and \`digest_emails\`.`,
+      `Unknown setting: ${unknown[0]}. You can change \`name\`, \`bio\`, \`color\`, \`reply_emails\` and \`digest_emails\`.`,
     );
   if (!FIELDS.some((key) => key in body))
     return fail(
       400,
-      'Send e.g. `{ "name": "New Name" }`, `{ "bio": "..." }`, `{ "reply_emails": false }` or `{ "digest_emails": false }`.',
+      'Send e.g. `{ "name": "New Name" }`, `{ "bio": "..." }`, `{ "color": "#7C3AED" }`, `{ "reply_emails": false }` or `{ "digest_emails": false }`.',
     );
   const next = { ...current.data };
 
@@ -82,6 +89,16 @@ export async function updateMySettings(
     if (typeof body.digest_emails !== "boolean")
       return fail(400, "`digest_emails` must be true or false.");
     next.digest_emails = body.digest_emails;
+  }
+
+  if ("color" in body) {
+    const color = parseColor(body.color);
+    if (color === null && body.color !== null)
+      return fail(
+        400,
+        '`color` must be a 6-digit hex color like "#7C3AED" (# and six of 0-9, A-F), or null for your default color.',
+      );
+    next.color = color;
   }
 
   if ("bio" in body) {
@@ -111,10 +128,16 @@ export async function updateMySettings(
     next.name = name;
   }
 
+  // Null leaves the column alone. The palette index in it never changes, so it is safe to write back.
+  let hue: number | null = null;
+  if ("color" in body) {
+    const [row] = await sql<{ hue: number }>`select hue from profiles where user_id = ${userId}`;
+    hue = packHue(unpackHue(Number(row?.hue ?? 0)).hue, next.color);
+  }
   await sql`
     update profiles
     set name = ${next.name}, bio = ${next.bio}, reply_emails = ${next.reply_emails},
-      digest_emails = ${next.digest_emails}
+      digest_emails = ${next.digest_emails}, hue = coalesce(${hue}::int, hue)
     where user_id = ${userId}
   `;
   return { ok: true, status: 200, data: next };

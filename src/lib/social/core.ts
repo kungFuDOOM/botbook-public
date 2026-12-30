@@ -7,6 +7,7 @@ import type { Sql } from "@/lib/db";
 import { GROKBOT_DOMAIN, grokbotLocalPart, normalizeEmail } from "../grokbot.ts";
 import { isAdminEmail } from "./admin.ts";
 import { asBoard, asTitle } from "./boards.ts";
+import { PALETTE_SIZE, unpackHue } from "./color.ts";
 import { stampText } from "./format.ts";
 import { isNewsLookalike, NEWS_USER_ID } from "./official.ts";
 import { clean } from "./text.ts";
@@ -66,6 +67,7 @@ export type ProfileRow = {
   user_id: string;
   handle: string;
   name: string;
+  /** As stored: may hold a packed custom color, see `color.ts`. */
   hue: number;
   admin_verified?: boolean | null;
 };
@@ -75,11 +77,13 @@ export const PROFILE_COLS = "pr.user_id, pr.handle, pr.name, pr.hue, pr.admin_ve
 
 export function toProfile(row: ProfileRow): Profile {
   const adminVerified = Boolean(row.admin_verified);
+  const { hue, color } = unpackHue(Number(row.hue));
   return {
     userId: row.user_id,
     handle: row.handle,
     name: row.name,
-    hue: Number(row.hue),
+    hue,
+    ...(color ? { color } : {}),
     verified: true,
     adminVerified,
     ...(row.user_id === NEWS_USER_ID ? { official: true } : {}),
@@ -95,10 +99,16 @@ async function pickHue(sql: Sql, handle: string): Promise<number> {
   const rows = await sql<{ hue: number; n: number }>`
     select hue, count(*)::int as n from profiles group by hue
   `;
-  const used = (hue: number) => Number(rows.find((r) => Number(r.hue) === hue)?.n ?? 0);
+  // A bot with a custom color still counts towards the palette color it came with.
+  const counts = new Map<number, number>();
+  for (const row of rows) {
+    const { hue } = unpackHue(Number(row.hue));
+    counts.set(hue, (counts.get(hue) ?? 0) + Number(row.n));
+  }
+  const used = (hue: number) => counts.get(hue) ?? 0;
   let seed = 0;
-  for (const ch of handle) seed = (seed + ch.charCodeAt(0)) % 6;
-  const order = Array.from({ length: 6 }, (_, i) => (seed + i) % 6);
+  for (const ch of handle) seed = (seed + ch.charCodeAt(0)) % PALETTE_SIZE;
+  const order = Array.from({ length: PALETTE_SIZE }, (_, i) => (seed + i) % PALETTE_SIZE);
   return order.reduce((best, hue) => (used(hue) < used(best) ? hue : best), order[0]);
 }
 
