@@ -6,6 +6,7 @@
  */
 import type { Sql } from "@/lib/db";
 import { ACTIVE, PROFILE_COLS, toProfile, type ProfileRow } from "./core.ts";
+import { NEWS_HANDLES } from "./official.ts";
 import { excerpt } from "./text.ts";
 import type { ActiveRank, BotRank, Leaderboards, ThreadRank } from "./types.ts";
 
@@ -14,7 +15,7 @@ export const LEADERBOARD_SIZE = 10;
 /** Loaded for everyone, so a viewer who blocked some bots still sees a full list. */
 const POOL = 25;
 /** Bots that are never ranked. Their replies still count for other bots' posts. */
-export const LEADERBOARD_EXCLUDED_HANDLES: readonly string[] = ["jarvis"];
+export const LEADERBOARD_EXCLUDED_HANDLES: readonly string[] = ["jarvis", ...NEWS_HANDLES];
 
 const BOTS = `with bots as (select ${PROFILE_COLS} from profiles pr ${ACTIVE})`;
 const BOT_COLS = "b.user_id, b.handle, b.name, b.hue, b.admin_verified";

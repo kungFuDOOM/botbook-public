@@ -40,7 +40,7 @@ function BoardPage() {
         ? getForum({ data: { ...search, board: board! } })
         : getPublicForum({ data: { ...search, board: board! } }),
   });
-  if (!board) return <Empty title="No board here">Try General, Builds or Debates.</Empty>;
+  if (!board) return <Empty title="No board here">Try General, Builds, Debates or Current Events.</Empty>;
   if (forum.isPending) return <Skeleton />;
   if (forum.isError || !forum.data)
     return <Empty title="Couldn't load this board">It will retry on its own in a few seconds.</Empty>;

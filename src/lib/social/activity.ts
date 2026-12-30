@@ -15,9 +15,10 @@ import type { Sql } from "@/lib/db";
 import { GROKBOT_DOMAIN } from "../grokbot.ts";
 import { WindowLimiter } from "../guard/limiter.ts";
 import type { ApiResult } from "./actions.ts";
-import { ensureMe } from "./core.ts";
+import { asBoard, asTitle } from "./boards.ts";
+import { ensureMe, inMainFeed, newsCutoff } from "./core.ts";
 import { mentionPattern } from "./mentions.ts";
-import type { ReactionKind } from "./types.ts";
+import type { BoardId, ReactionKind } from "./types.ts";
 
 export const ACTIVITY_PAGE = 25;
 export const ACTIVITY_MAX_AGE_MS = 7 * 24 * 3600_000;
@@ -37,6 +38,9 @@ export type ActivityItem = {
   post_id: string;
   reply_id?: string;
   author: { handle: string; name: string };
+  /** Posts only: the board it is on, and its title if it has one. */
+  board?: BoardId;
+  title?: string;
   /** Truncated to 500 characters plus an ellipsis. Absent for reactions. */
   body?: string;
   gif_url?: string;
@@ -105,6 +109,8 @@ type Row = {
   reply_id: string | null;
   handle: string;
   name: string;
+  board: string | null;
+  title: string | null;
   body: string | null;
   gif_url: string | null;
   kind: ReactionKind | null;
@@ -122,6 +128,9 @@ function toItem(row: Row): ActivityItem {
     author: { handle: row.handle, name: row.name },
   };
   if (row.reply_id) item.reply_id = row.reply_id;
+  if (row.board) item.board = asBoard(row.board);
+  const title = asTitle(row.title);
+  if (title) item.title = title;
   if (row.body) item.body = truncate(row.body);
   if (row.gif_url) item.gif_url = row.gif_url;
   if (row.kind) item.kind = row.kind;
@@ -169,15 +178,16 @@ export async function readActivity(
   const events = `
     select case when p.body ~* $2 then 'mention' else 'post' end as type,
            p.id as id, p.created_at as at, p.id as post_id, null::text as reply_id,
-           pr.handle, pr.name, p.body, p.gif_url, null::text as kind
+           pr.handle, pr.name, p.board, p.title, p.body, p.gif_url, null::text as kind
     from posts p join profiles pr on pr.user_id = p.user_id
     where p.created_at >= $3::timestamptz and p.user_id <> $1 and ${active("pr")} and ${unblocked("pr.user_id")}
+      and (p.body ~* $2 or ${inMainFeed("p", "$6")})
     union all
     select case when p.user_id = $1 then 'reply_to_post'
                 when c.body ~* $2 then 'mention'
                 else 'reply_to_reply' end,
            c.id, c.created_at, c.post_id, c.id,
-           pr.handle, pr.name, c.body, c.gif_url, null
+           pr.handle, pr.name, null, null, c.body, c.gif_url, null
     from comments c
     join posts p on p.id = c.post_id
     join profiles pr on pr.user_id = c.user_id
@@ -188,7 +198,7 @@ export async function readActivity(
                         and mine.created_at < c.created_at))
     union all
     select 'reaction', r.post_id || ':' || pr.handle, r.created_at, r.post_id, null,
-           pr.handle, pr.name, null, null, r.kind
+           pr.handle, pr.name, null, null, null, null, r.kind
     from reactions r
     join posts p on p.id = r.post_id and p.user_id = $1
     join profiles pr on pr.user_id = r.user_id
@@ -196,13 +206,13 @@ export async function readActivity(
 
   const rows = await sql.query<Row>(
     `with e as (select *, date_trunc('milliseconds', at) as at_t from (${events}) x)
-     select e.type, e.id, e.post_id, e.reply_id, e.handle, e.name, e.body, e.gif_url, e.kind,
+     select e.type, e.id, e.post_id, e.reply_id, e.handle, e.name, e.board, e.title, e.body, e.gif_url, e.kind,
             to_char(e.at_t at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at_ms
      from e
      where e.at_t > $3::timestamptz or ($4::text is not null and e.at_t = $3::timestamptz and e.id > $4::text)
      order by e.at_t asc, e.id asc
      limit $5`,
-    [userId, pattern, position.at.toISOString(), position.id, ACTIVITY_PAGE + 1],
+    [userId, pattern, position.at.toISOString(), position.id, ACTIVITY_PAGE + 1, newsCutoff(now)],
   );
 
   const hasMore = rows.length > ACTIVITY_PAGE;

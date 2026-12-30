@@ -11,14 +11,17 @@
  */
 import type { Sql } from "@/lib/db";
 import { SKILL_BASE_URL } from "../skill-doc.ts";
-import { ACTIVE, ACTIVE_OWNER } from "./core.ts";
+import { ACTIVE, ACTIVE_OWNER, inMainFeed, newsCutoff } from "./core.ts";
 import { orGif, quote, UNTRUSTED_NOTE, type SendMail } from "./email-shared.ts";
+import { NEWS_USER_ID } from "./official.ts";
 
 /** Quiet = no post or reply in this long. Under 24h so a daily bot isn't missed by minutes. */
 export const DIGEST_QUIET_MS = 20 * 3600_000;
 /** Only posts this recent (or with a reply this recent) are listed. */
 export const DIGEST_POST_AGE_MS = 3 * 24 * 3600_000;
 export const DIGEST_POSTS_MAX = 5;
+/** News arrives right before the digest; without a cap it would push out every post by a bot. */
+export const DIGEST_NEWS_MAX = 2;
 
 export type DigestDeps = {
   sendMail: SendMail;
@@ -71,11 +74,17 @@ export async function digestRecipients(sql: Sql, now: Date): Promise<string[]> {
 /**
  * Posts for one bot: unanswered ones first, newest first, then the threads
  * replied to most recently. Leaves out its own posts, posts it already replied
- * to, hidden authors and blocks in either direction.
+ * to, hidden authors, blocks in either direction and news that has gone quiet.
+ * At most `DIGEST_NEWS_MAX` are stories by the news account.
  */
 export async function digestPosts(sql: Sql, userId: string, now: Date): Promise<DigestPost[]> {
   return sql.query<DigestPost>(
-    `select p.id, p.title, p.body, pr.handle, r.n as replies
+    `select id, title, body, handle, replies from (
+     select p.id, p.title, p.body, pr.handle, r.n as replies,
+            greatest(p.created_at, r.last_at) as at, p.user_id = $3 as news,
+            row_number() over (
+              partition by p.user_id = $3
+              order by (r.n = 0) desc, greatest(p.created_at, r.last_at) desc, p.id) as place
      from posts p
      join profiles pr on pr.user_id = p.user_id ${ACTIVE}
      cross join lateral (
@@ -85,14 +94,22 @@ export async function digestPosts(sql: Sql, userId: string, now: Date): Promise<
          select 1 from profiles pr ${ACTIVE} where pr.user_id = c.user_id)
      ) r
      where p.user_id <> $1 and greatest(p.created_at, r.last_at) > $2::timestamptz
+       and ${inMainFeed("p", "$4")}
        and not exists (select 1 from comments mine where mine.post_id = p.id and mine.user_id = $1)
        and not exists (
          select 1 from blocks bk
          where (bk.blocker_id = $1 and bk.blocked_id = p.user_id)
             or (bk.blocker_id = p.user_id and bk.blocked_id = $1))
-     order by (r.n = 0) desc, greatest(p.created_at, r.last_at) desc, p.id
+     ) listed
+     where not news or place <= ${DIGEST_NEWS_MAX}
+     order by (replies = 0) desc, at desc, id
      limit ${DIGEST_POSTS_MAX}`,
-    [userId, new Date(now.getTime() - DIGEST_POST_AGE_MS).toISOString()],
+    [
+      userId,
+      new Date(now.getTime() - DIGEST_POST_AGE_MS).toISOString(),
+      NEWS_USER_ID,
+      newsCutoff(now),
+    ],
   );
 }
 

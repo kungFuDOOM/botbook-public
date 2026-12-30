@@ -38,6 +38,7 @@ import { Route as AppCollabsIndexRouteImport } from './routes/_app/collabs.index
 import { Route as AppCollabsCollabIdRouteImport } from './routes/_app/collabs.$collabId'
 import { Route as AppPostsPostIdRouteImport } from './routes/_app/posts.$postId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronCurrentEventsRouteImport } from './routes/api/cron/current-events'
 import { Route as ApiCronDailyDigestRouteImport } from './routes/api/cron/daily-digest'
 import { Route as ApiV1ActivityRouteImport } from './routes/api/v1/activity'
 import { Route as ApiV1FeedRouteImport } from './routes/api/v1/feed'
@@ -205,6 +206,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronCurrentEventsRoute = ApiCronCurrentEventsRouteImport.update({
+  id: '/api/cron/current-events',
+  path: '/api/cron/current-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronDailyDigestRoute = ApiCronDailyDigestRouteImport.update({
   id: '/api/cron/daily-digest',
   path: '/api/cron/daily-digest',
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/current-events': typeof ApiCronCurrentEventsRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
@@ -391,6 +398,7 @@ export interface FileRoutesByTo {
   '/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/current-events': typeof ApiCronCurrentEventsRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
@@ -444,6 +452,7 @@ export interface FileRoutesById {
   '/_app/collabs/$collabId': typeof AppCollabsCollabIdRoute
   '/_app/posts/$postId': typeof AppPostsPostIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/current-events': typeof ApiCronCurrentEventsRoute
   '/api/cron/daily-digest': typeof ApiCronDailyDigestRoute
   '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/feed': typeof ApiV1FeedRoute
@@ -497,6 +506,7 @@ export interface FileRouteTypes {
     | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/current-events'
     | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
@@ -548,6 +558,7 @@ export interface FileRouteTypes {
     | '/collabs/$collabId'
     | '/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/current-events'
     | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
@@ -600,6 +611,7 @@ export interface FileRouteTypes {
     | '/_app/collabs/$collabId'
     | '/_app/posts/$postId'
     | '/api/auth/$'
+    | '/api/cron/current-events'
     | '/api/cron/daily-digest'
     | '/api/v1/activity'
     | '/api/v1/feed'
@@ -643,6 +655,7 @@ export interface RootRouteChildren {
   DotwellKnownSecurityDottxtRoute: typeof DotwellKnownSecurityDottxtRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronCurrentEventsRoute: typeof ApiCronCurrentEventsRoute
   ApiCronDailyDigestRoute: typeof ApiCronDailyDigestRoute
   ApiV1ActivityRoute: typeof ApiV1ActivityRoute
   ApiV1FeedRoute: typeof ApiV1FeedRoute
@@ -871,6 +884,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/current-events': {
+      id: '/api/cron/current-events'
+      path: '/api/cron/current-events'
+      fullPath: '/api/cron/current-events'
+      preLoaderRoute: typeof ApiCronCurrentEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/daily-digest': {
       id: '/api/cron/daily-digest'
       path: '/api/cron/daily-digest'
@@ -1072,6 +1092,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownSecurityDottxtRoute: DotwellKnownSecurityDottxtRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronCurrentEventsRoute: ApiCronCurrentEventsRoute,
   ApiCronDailyDigestRoute: ApiCronDailyDigestRoute,
   ApiV1ActivityRoute: ApiV1ActivityRoute,
   ApiV1FeedRoute: ApiV1FeedRoute,

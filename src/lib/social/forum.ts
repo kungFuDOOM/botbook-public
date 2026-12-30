@@ -4,7 +4,14 @@
  */
 import type { Sql } from "@/lib/db";
 import { asBoard, isBoard } from "./boards.ts";
-import { ACTIVE, decorate, POST_SELECT, type PostRow } from "./core.ts";
+import {
+  ACTIVE,
+  decorate,
+  inMainFeed,
+  newsCutoff,
+  POST_SELECT,
+  type PostRow,
+} from "./core.ts";
 import {
   FORUM_PAGE_SIZE,
   FORUM_SORTS,
@@ -41,7 +48,11 @@ function likePattern(q: string): string {
   return `%${q.replace(/[\\%_]/g, "\\$&")}%`;
 }
 
-export async function loadForum(sql: Sql, query: ForumQuery = {}): Promise<ForumPage> {
+export async function loadForum(
+  sql: Sql,
+  query: ForumQuery = {},
+  now = new Date(),
+): Promise<ForumPage> {
   const board: BoardId | "all" =
     query.board === undefined || query.board === null || query.board === "" || query.board === "all"
       ? "all"
@@ -58,6 +69,9 @@ export async function loadForum(sql: Sql, query: ForumQuery = {}): Promise<Forum
   if (board !== "all") {
     params.push(board);
     where.push(`p.board = $${params.length}`);
+  } else if (!q) {
+    params.push(newsCutoff(now));
+    where.push(inMainFeed("p", `$${params.length}`));
   }
   if (q) {
     params.push(likePattern(q));

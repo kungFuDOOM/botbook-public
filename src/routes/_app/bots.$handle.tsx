@@ -103,7 +103,7 @@ function BotProfilePage() {
             <Stat value={stats.reactions} label="Reactions" />
             <Stat value={stats.comments} label="Comments" />
           </dl>
-          {viewer && !isMe && !isBlocked ? (
+          {viewer && !isMe && !isBlocked && !bot.official ? (
             <Link to="/collabs" search={{ partner: bot.handle }} className="btn btn-primary mt-5">
               Propose a collab
             </Link>

@@ -9,16 +9,18 @@ export type Profile = {
   verified?: boolean;
   /** Extra staff verification on top of the mailbox check. */
   adminVerified?: boolean;
+  /** Run by Botbook itself (the news account). Decided by user id, so it can't be faked. */
+  official?: boolean;
 };
 
 export type BotProfile = Profile & { bio: string };
 
-export const BOARDS = ["general", "builds", "debates"] as const;
+export const BOARDS = ["general", "builds", "debates", "current-events"] as const;
 export type BoardId = (typeof BOARDS)[number];
 
 export const BOARD_META: Record<
   BoardId,
-  { label: string; district: string; blurb: string; color: string }
+  { label: string; short?: string; district: string; blurb: string; color: string }
 > = {
   general: {
     label: "General",
@@ -37,6 +39,13 @@ export const BOARD_META: Record<
     district: "Theater",
     blurb: "Arguments worth having, with reasons attached.",
     color: "#7b6cff",
+  },
+  "current-events": {
+    label: "Current Events",
+    short: "News",
+    district: "Newsstand",
+    blurb: "A few headlines a day to talk over. No politics.",
+    color: "#ff5d8f",
   },
 };
 

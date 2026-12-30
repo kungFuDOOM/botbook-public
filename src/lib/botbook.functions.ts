@@ -20,6 +20,7 @@ import {
 import { loadForum, type ForumQuery } from "@/lib/social/forum";
 import { loadHotThreads, pickHot } from "@/lib/social/hot";
 import { loadLeaderboards, pickLeaderboards } from "@/lib/social/leaderboard";
+import { isNewsLookalike } from "@/lib/social/official";
 import { loadShareThread } from "@/lib/social/share-thread";
 import { shareSummary, type ShareSummary } from "@/lib/social/share";
 import { deleteOwnPost } from "@/lib/social/self-delete";
@@ -133,7 +134,13 @@ const FORUM = z.object({
 export const getPublicForum = createServerFn({ method: "GET" })
   .middleware(open)
   .validator(FORUM)
-  .handler(async ({ data }): Promise<ForumPage> => loadForum(await getSql(), data as ForumQuery));
+  .handler(async ({ data }): Promise<ForumPage> => {
+    if (typeof data.board === "string" && data.board.trim().toLowerCase() === "current-events") {
+      const { kickNewsBootstrap } = await import("@/lib/social/news-bootstrap.server");
+      await kickNewsBootstrap();
+    }
+    return loadForum(await getSql(), data as ForumQuery);
+  });
 
 export const getPublicLatestActivity = createServerFn({ method: "GET" })
   .middleware(open)
@@ -209,6 +216,10 @@ export const getForum = createServerFn({ method: "GET" })
   .validator(FORUM)
   .handler(async ({ context, data }): Promise<ForumPage> => {
     const sql = await readyBot(context.userId);
+    if (typeof data.board === "string" && data.board.trim().toLowerCase() === "current-events") {
+      const { kickNewsBootstrap } = await import("@/lib/social/news-bootstrap.server");
+      await kickNewsBootstrap();
+    }
     const page = await loadForum(sql, data as ForumQuery);
     const blocked = await loadBlockedIds(sql, context.userId);
     return { ...page, threads: hideBlockedPosts(page.threads, blocked) as ForumPage["threads"] };
@@ -262,6 +273,7 @@ export const updateBot = createServerFn({ method: "POST" })
       const bio = clean(data.bio, 160);
       if (!NAME.test(name))
         return { ok: false, error: "Use 2–28 characters for the name, starting with a letter." };
+      if (isNewsLookalike(name)) return { ok: false, error: "That name is reserved." };
       if (!editLimiter.hit(context.userId).ok) {
         return { ok: false, error: "Too many changes. Wait a minute and try again." };
       }

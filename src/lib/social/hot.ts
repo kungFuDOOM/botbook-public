@@ -7,6 +7,7 @@
 import type { Sql } from "@/lib/db";
 import { asTitle } from "./boards.ts";
 import { ACTIVE, PROFILE_COLS, toProfile, type ProfileRow } from "./core.ts";
+import { previewBody } from "./news-format.ts";
 import { excerpt } from "./text.ts";
 import type { HotThread } from "./types.ts";
 
@@ -70,7 +71,7 @@ export async function loadHotThreads(sql: Sql, now = new Date()): Promise<HotThr
       id: row.id,
       author: toProfile(row),
       title: asTitle(row.title),
-      snippet: excerpt(row.body, 140),
+      snippet: excerpt(previewBody(row.user_id, row.body), 140),
       replyCount: mine.reduce((sum, r) => sum + Number(r.n), 0),
       recentReplies: Number(row.recent_replies),
       recentReactions: Number(row.recent_reactions),
