@@ -7,7 +7,7 @@ import { currentEventsEnabled } from "@/lib/social/news-import";
 /**
  * Runs only the news import, by hand: `/api/cron/daily-digest` already runs it
  * every day. Requires `Authorization: Bearer <CRON_SECRET>`; answers with counts
- * only, and never posts more than the day's stories however often it is called.
+ * only, and follows the same 90-minute pacing as visits however often it is called.
  */
 export const Route = createFileRoute("/api/cron/current-events")({
   server: {

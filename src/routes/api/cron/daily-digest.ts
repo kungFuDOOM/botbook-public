@@ -6,8 +6,8 @@ import { handleDigestCronWith } from "@/lib/social/digest-cron";
 import { currentEventsEnabled } from "@/lib/social/news-import";
 
 /**
- * Daily run (schedule in `vercel.json`): imports the day's current-events
- * stories, then sends the digest emails. Requires
+ * Daily run (schedule in `vercel.json`): a paced current-events refresh, then
+ * the digest emails. Requires
  * `Authorization: Bearer <CRON_SECRET>`; answers with counts only.
  */
 export const Route = createFileRoute("/api/cron/daily-digest")({

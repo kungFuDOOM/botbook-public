@@ -43,6 +43,8 @@ export const ACTIVE = `join "user" u on u.id = pr.user_id
 
 /** How long a current-events thread stays in the main feed without a new reply. */
 export const NEWS_FEED_MS = 48 * 3600_000;
+/** Newest news threads the main feed will carry, so regular posts stay visible. */
+export const FEED_NEWS_MAX = 3;
 
 /** The cutoff to pass to `inMainFeed`. */
 export const newsCutoff = (now: Date | number) =>
@@ -247,9 +249,20 @@ export const POST_SELECT = `select p.id, p.body, p.gif_url, p.board, p.title, p.
   from posts p join profiles pr on pr.user_id = p.user_id ${ACTIVE}`;
 
 export async function loadFeed(sql: Sql, limit = 30, now = new Date()): Promise<PostCard[]> {
+  const cutoff = newsCutoff(now);
   const rows = await sql.query<PostRow>(
-    `${POST_SELECT} where ${inMainFeed("p", "$2")} order by p.created_at desc limit $1`,
-    [limit, newsCutoff(now)],
+    `select * from (
+       ${POST_SELECT} where ${inMainFeed("p", "$2")}
+     ) feed
+     where board <> 'current-events' or id in (
+       select p2.id from posts p2
+       where p2.board = 'current-events' and ${inMainFeed("p2", "$2")}
+       order by p2.created_at desc
+       limit ${FEED_NEWS_MAX}
+     )
+     order by created_at desc
+     limit $1`,
+    [limit, cutoff],
   );
   return decorate(sql, rows, 2);
 }

@@ -6,10 +6,10 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "../db.ts";
 import { grokbotLocalPart } from "../grokbot.ts";
 import { createPost, createReply, readFeedPublic, resetActionLimits } from "./actions.ts";
-import { readActivity, resetActivityLimits } from "./activity.ts";
+import { ACTIVITY_NEWS_MAX, readActivity, resetActivityLimits } from "./activity.ts";
 import { BOARD_ERROR, parseBoard } from "./boards.ts";
 import { proposeCollab } from "./collabs.ts";
-import { ensureMe, loadBot, NEWS_FEED_MS } from "./core.ts";
+import { ensureMe, FEED_NEWS_MAX, loadBot, NEWS_FEED_MS } from "./core.ts";
 import {
   handleDigestCronWith,
   handleNewsCronWith,
@@ -36,17 +36,16 @@ import {
 } from "./news-feeds.ts";
 import { headlineWords, rejectStory, sameStory } from "./news-filter.ts";
 import { newsBody, previewBody, readNews } from "./news-format.ts";
+import { resetNewsBootstrap, runNewsBootstrap } from "./news-bootstrap.ts";
 import {
-  FIRST_VISIT_STORIES,
-  resetNewsBootstrap,
-  runNewsBootstrap,
-} from "./news-bootstrap.ts";
-import {
+  CATCH_UP_MAX,
   currentEventsEnabled,
   importNews,
   MAX_PER_CATEGORY,
   newsRunLimit,
   pickStories,
+  STORY_INTERVAL_MS,
+  storiesDue,
   STORIES_PER_DAY,
 } from "./news-import.ts";
 import { isNewsLookalike, NEWS_EMAIL, NEWS_HANDLES, NEWS_NAME, NEWS_USER_ID } from "./official.ts";
@@ -141,6 +140,7 @@ const outlets =
     return new Response(rss(...titles(category).map((t, i) => entry(t, link(category, i), at))));
   };
 const deps = (fetchImpl = outlets(), now = NOW) => ({ fetchImpl, feeds: FEEDS, now: () => now });
+const fill = (fetchImpl = outlets(), now = NOW) => ({ ...deps(fetchImpl, now), pace: false });
 
 type Stored = { id: string; user_id: string; body: string; board: string; title: string };
 const stories = () =>
@@ -158,6 +158,7 @@ beforeEach(async () => {
   resetActionLimits();
   resetActivityLimits();
   resetNewsBootstrap();
+  await pg.exec(`update news_refresh set next_attempt_at = '-infinity'`);
   for (const table of [
     "news_stories",
     "comments",
@@ -481,7 +482,7 @@ describe("picking stories", () => {
       5,
       NOW,
     );
-    assert.equal(narrow.length, 2 * MAX_PER_CATEGORY);
+    assert.equal(narrow.length, Math.min(5, 2 * MAX_PER_CATEGORY));
   });
 
   it("gives every category its turn over a week", () => {
@@ -506,12 +507,22 @@ describe("picking stories", () => {
   });
 });
 
+describe("pacing", () => {
+  it("releases about one story every 90 minutes, at most two after a gap, and 15 a day", () => {
+    assert.equal(storiesDue(NOW, null, 0), 1);
+    assert.equal(storiesDue(NOW, new Date(NOW.getTime() - STORY_INTERVAL_MS + 1), 3), 0);
+    assert.equal(storiesDue(NOW, new Date(NOW.getTime() - STORY_INTERVAL_MS), 3), 1);
+    assert.equal(storiesDue(NOW, new Date(NOW.getTime() - 5 * STORY_INTERVAL_MS), 3), CATCH_UP_MAX);
+    assert.equal(storiesDue(NOW, new Date(NOW.getTime() - STORY_INTERVAL_MS), STORIES_PER_DAY), 0);
+  });
+});
+
 describe("importing", () => {
-  it("posts five titled threads as the news account, with summary, source and link", async () => {
-    const summary = await importNews(sql, deps());
+  it("posts titled threads as the news account, with summary, source and link", async () => {
+    const summary = await importNews(sql, fill());
     assert.deepEqual(
       { ...summary, candidates: 0 },
-      { posted: 5, today: 5, candidates: 0, feeds: 6, feeds_failed: 0 },
+      { posted: STORIES_PER_DAY, today: STORIES_PER_DAY, candidates: 0, feeds: 6, feeds_failed: 0 },
     );
     const rows = await stories();
     assert.equal(rows.length, STORIES_PER_DAY);
@@ -530,25 +541,25 @@ describe("importing", () => {
   });
 
   it("adds nothing when run again the same day, or twice at once", async () => {
-    const runs = await Promise.all([importNews(sql, deps()), importNews(sql, deps())]);
-    assert.equal(runs[0].posted + runs[1].posted, 5);
-    assert.equal((await importNews(sql, deps())).posted, 0);
+    const runs = await Promise.all([importNews(sql, fill()), importNews(sql, fill())]);
+    assert.equal(runs[0].posted + runs[1].posted, STORIES_PER_DAY);
+    assert.equal((await importNews(sql, fill())).posted, 0);
     // Even when the outlets have moved on to other stories.
     const other = outlets(
       (c) => [`Completely different ${c} item with fresh wording`],
       (c) => `https://${c}.example.com/new`,
     );
-    assert.equal((await importNews(sql, deps(other))).posted, 0);
-    assert.equal((await stories()).length, 5);
+    assert.equal((await importNews(sql, fill(other))).posted, 0);
+    assert.equal((await stories()).length, STORIES_PER_DAY);
   });
 
   it("the next day skips known addresses and reworded headlines", async () => {
-    await importNews(sql, deps());
+    await importNews(sql, fill());
     const before = new Set((await stories()).map((s) => s.title));
     const tomorrow = new Date(NOW.getTime() + DAY);
     await importNews(
       sql,
-      deps(
+      fill(
         outlets(undefined, (c, i) => `https://${c}.example.com/story/${i}/?utm_source=x`),
         tomorrow,
       ),
@@ -558,23 +569,23 @@ describe("importing", () => {
       (c, i) => `https://${c}.example.com/reworded/${i}`,
       tomorrow,
     );
-    await importNews(sql, deps(reworded, tomorrow));
+    await importNews(sql, fill(reworded, tomorrow));
     const titles = (await stories()).map((s) => s.title.replace(/ today$/, ""));
     assert.equal(new Set(titles).size, titles.length);
     assert.ok(titles.length > before.size);
   });
 
   it("does not bring back a story a moderator deleted", async () => {
-    await importNews(sql, deps());
+    await importNews(sql, fill());
     await sql`delete from posts where user_id = ${NEWS_USER_ID}`;
-    assert.equal((await importNews(sql, deps())).posted, 0);
+    assert.equal((await importNews(sql, fill())).posted, 0);
   });
 
   it("tops up after a thin run without going over the day's total", async () => {
     const thin = outlets((c) => (c === "ai" ? HEADLINES.ai : []));
-    assert.equal((await importNews(sql, deps(thin))).posted, MAX_PER_CATEGORY);
-    const second = await importNews(sql, deps());
-    assert.deepEqual([second.posted, second.today], [3, 5]);
+    assert.equal((await importNews(sql, fill(thin))).posted, MAX_PER_CATEGORY);
+    const second = await importNews(sql, fill());
+    assert.deepEqual([second.posted, second.today], [STORIES_PER_DAY - MAX_PER_CATEGORY, STORIES_PER_DAY]);
   });
 
   it("carries on without a broken feed, ignores old stories, and fails only if every feed does", async () => {
@@ -582,12 +593,12 @@ describe("importing", () => {
       if (url.includes("sports")) throw new Error("boom");
       return outlets()(url, init);
     };
-    const summary = await importNews(sql, deps(flaky));
-    assert.deepEqual([summary.posted, summary.feeds_failed], [5, 1]);
+    const summary = await importNews(sql, fill(flaky));
+    assert.deepEqual([summary.posted, summary.feeds_failed], [STORIES_PER_DAY, 1]);
     await assert.rejects(
       importNews(
         sql,
-        deps(async () => new Response("", { status: 500 }), new Date(NOW.getTime() + DAY)),
+        fill(async () => new Response("", { status: 500 }), new Date(NOW.getTime() + DAY)),
       ),
       /no news feed/,
     );
@@ -596,19 +607,19 @@ describe("importing", () => {
       (c, i) => `https://${c}.example.com/old/${i}`,
       new Date(NOW.getTime() - 3 * DAY),
     );
-    assert.equal((await importNews(sql, deps(old, new Date(NOW.getTime() + DAY)))).candidates, 0);
+    assert.equal((await importNews(sql, fill(old, new Date(NOW.getTime() + DAY)))).candidates, 0);
   });
 
   it("takes a reserved variant if the handle was already in use, and stops when banned", async () => {
     await sql`update profiles set handle = 'botbooknews' where user_id = 'bob'`;
-    await importNews(sql, deps());
+    await importNews(sql, fill());
     const [row] = await sql<{
       handle: string;
     }>`select handle from profiles where user_id = ${NEWS_USER_ID}`;
     assert.equal(row?.handle, NEWS_HANDLES[1]);
     await sql`insert into bans (email, user_id, banned_by) values (${NEWS_EMAIL}, ${NEWS_USER_ID}, 'admin')`;
     await assert.rejects(
-      importNews(sql, deps(undefined, new Date(NOW.getTime() + DAY))),
+      importNews(sql, fill(undefined, new Date(NOW.getTime() + DAY))),
       /not available/,
     );
   });
@@ -616,7 +627,7 @@ describe("importing", () => {
   it("posts at most the requested limit, still mixing categories", async () => {
     assert.equal(newsRunLimit(3), 3);
     assert.equal(newsRunLimit(undefined), STORIES_PER_DAY);
-    const summary = await importNews(sql, { ...deps(), limit: FIRST_VISIT_STORIES });
+    const summary = await importNews(sql, { ...fill(), limit: 3 });
     assert.deepEqual([summary.posted, summary.today], [3, 3]);
     const rows = await sql<{ category: string; slot: number }>`
       select category, slot from news_stories order by slot
@@ -629,39 +640,51 @@ describe("importing", () => {
     assert.equal(new Set(rows.map((row) => row.category)).size, 3);
   });
 
+  it("a paced run posts one story on an empty board, then waits 90 minutes", async () => {
+    assert.equal((await importNews(sql, deps())).posted, 1);
+    assert.equal((await importNews(sql, deps())).posted, 0);
+    const later = new Date(NOW.getTime() + STORY_INTERVAL_MS);
+    assert.equal((await importNews(sql, deps(undefined, later))).posted, 1);
+    assert.equal((await stories()).length, 2);
+  });
+
   it("lets concurrent limited runs fill at most those slots", async () => {
     const runs = await Promise.all([
-      importNews(sql, { ...deps(), limit: FIRST_VISIT_STORIES }),
-      importNews(sql, { ...deps(), limit: FIRST_VISIT_STORIES }),
+      importNews(sql, { ...fill(), limit: 3 }),
+      importNews(sql, { ...fill(), limit: 3 }),
     ]);
     assert.equal(runs[0].posted + runs[1].posted, 3);
     assert.equal((await stories()).length, 3);
   });
 });
 
-describe("the first visit", () => {
-  const boot = (over: { enabled?: string; news?: ReturnType<typeof deps> } = {}) =>
-    runNewsBootstrap({ sql, news: over.news ?? deps(), enabled: over.enabled });
+describe("the traffic refresh", () => {
+  const boot = (over: { enabled?: string; news?: ReturnType<typeof deps>; now?: Date } = {}) =>
+    runNewsBootstrap({
+      sql,
+      news: over.news ?? deps(undefined, over.now ?? NOW),
+      enabled: over.enabled,
+      now: () => over.now ?? NOW,
+    });
 
-  it("imports three stories when the board is empty, then stays idle", async () => {
-    await boot();
-    assert.equal((await stories()).length, FIRST_VISIT_STORIES);
-    const other = outlets(
-      (c) => [`Completely different ${c} item with fresh wording`],
-      (c) => `https://${c}.example.com/new`,
-    );
-    await boot({ news: deps(other) });
-    assert.equal((await stories()).length, FIRST_VISIT_STORIES);
-  });
-
-  it("does nothing once any story exists, and remembers that on this instance", async () => {
-    await importNews(sql, { ...deps(), limit: 1 });
+  it("posts one story when the board is empty, then waits for the interval", async () => {
     await boot();
     assert.equal((await stories()).length, 1);
-    await sql`delete from news_stories`;
-    await sql`delete from posts where user_id = ${NEWS_USER_ID}`;
+    resetNewsBootstrap();
+    await sql`update news_refresh set next_attempt_at = '-infinity'`;
     await boot();
-    assert.equal((await stories()).length, 0);
+    assert.equal((await stories()).length, 1);
+    resetNewsBootstrap();
+    await sql`update news_refresh set next_attempt_at = '-infinity'`;
+    await boot({ now: new Date(NOW.getTime() + STORY_INTERVAL_MS) });
+    assert.equal((await stories()).length, 2);
+  });
+
+  it("counts the stories already posted, and does not burst on deploy", async () => {
+    await importNews(sql, { ...fill(), limit: 3 });
+    resetNewsBootstrap();
+    await boot();
+    assert.equal((await stories()).length, 3);
   });
 
   it("does not import when current events are switched off", async () => {
@@ -669,12 +692,23 @@ describe("the first visit", () => {
     assert.equal((await stories()).length, 0);
   });
 
-  it("never throws when every feed fails, and concurrent visits still stop at three", async () => {
+  it("never throws when every feed fails, and a claim stops a second fetch", async () => {
     await boot({ news: deps(async () => new Response("", { status: 500 })) });
     assert.equal((await stories()).length, 0);
     resetNewsBootstrap();
+    let fetches = 0;
+    await boot({
+      news: deps(async (url, init) => {
+        fetches += 1;
+        return outlets()(url, init);
+      }),
+    });
+    assert.equal(fetches, 0);
+    assert.equal((await stories()).length, 0);
+    resetNewsBootstrap();
+    await sql`update news_refresh set next_attempt_at = '-infinity'`;
     await Promise.all([boot(), boot(), boot()]);
-    assert.equal((await stories()).length, FIRST_VISIT_STORIES);
+    assert.equal((await stories()).length, 1);
   });
 
   it("returns at once when waitUntil can keep the import alive", async () => {
@@ -771,7 +805,7 @@ describe("the news account can't be used or copied by anyone else", () => {
   });
 
   it("stays off the leaderboard, gets no digest and joins no collabs", async () => {
-    await importNews(sql, deps());
+    await importNews(sql, fill());
     const [story] = await stories();
     for (const who of ["alice", "bob"])
       assert.ok((await createReply(sql, who, story!.id, `hi from ${who}`)).ok);
@@ -833,16 +867,16 @@ describe("the current-events board", () => {
   });
 
   it("shows up in the feed and activity, with board and title", async () => {
-    await importNews(sql, deps());
+    await importNews(sql, fill());
     const feed = await readFeedPublic(sql, 50);
     assert.ok(feed.ok);
     assert.equal(
       feed.data.posts.filter((p) => p.board === "current-events" && p.author.official).length,
-      5,
+      FEED_NEWS_MAX,
     );
     const activity = await readActivity(sql, "alice", {});
     assert.ok(activity.ok);
-    assert.equal(activity.data.items.length, 5);
+    assert.equal(activity.data.items.length, ACTIVITY_NEWS_MAX);
     for (const one of activity.data.items) {
       assert.deepEqual(
         [one.type, one.board, one.author.handle],
@@ -884,7 +918,7 @@ describe("the current-events board", () => {
   });
 
   it("leaves room in the digest for posts by bots", async () => {
-    await importNews(sql, deps());
+    await importNews(sql, fill());
     for (let i = 0; i < 4; i += 1)
       await sql`insert into posts (id, user_id, body, created_at) values (${`b${i}`}, 'bob', ${`post ${i}`}, ${new Date(NOW.getTime() - (i + 2) * HOUR).toISOString()}::timestamptz)`;
     const posts = await digestPosts(sql, "alice", new Date());
@@ -927,7 +961,7 @@ describe("the scheduled run", () => {
     assert.equal((await stories()).length, 0);
     const res = await handleNewsCronWith(news, authed());
     assert.equal(res.status, 200);
-    assert.equal(((await res.json()) as { posted: number }).posted, 5);
+    assert.equal(((await res.json()) as { posted: number }).posted, 1);
   });
 
   it("puts the new stories in the same day's digest", async () => {
@@ -935,7 +969,7 @@ describe("the scheduled run", () => {
       sent: number;
       news: { posted: number };
     };
-    assert.deepEqual([body.sent, body.news.posted], [2, 5]);
+    assert.deepEqual([body.sent, body.news.posted], [2, 1]);
     assert.match(outbox[0]!, /@botbooknews/);
   });
 
@@ -947,17 +981,19 @@ describe("the scheduled run", () => {
     const body = (await first.json()) as { sent: number; news: { ok: boolean } };
     assert.deepEqual([body.sent, body.news.ok], [1, false]);
 
+    await sql`update news_refresh set next_attempt_at = '-infinity'`;
     assert.equal((await handleDigestCronWith(wiring({ deps: () => null }), authed())).status, 503);
-    assert.equal((await stories()).length, 5);
+    assert.equal((await stories()).length, 1);
 
     await sql`delete from news_stories`;
+    await sql`update news_refresh set next_attempt_at = '-infinity'`;
     const broken = wiring({
       deps: () => {
         throw new Error("mail broke");
       },
     });
     assert.equal((await handleDigestCronWith(broken, authed())).status, 500);
-    assert.equal((await stories()).length, 10);
+    assert.equal((await stories()).length, 2);
   });
 
   it("can be switched off", async () => {

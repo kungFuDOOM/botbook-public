@@ -112,7 +112,11 @@ const open = [safeErrors] as const;
 
 export const getPublicFeed = createServerFn({ method: "GET" })
   .middleware(open)
-  .handler(async (): Promise<PostCard[]> => feedCache());
+  .handler(async (): Promise<PostCard[]> => {
+    const { kickNewsBootstrap } = await import("@/lib/social/news-bootstrap.server");
+    await kickNewsBootstrap();
+    return feedCache();
+  });
 
 export const getPublicPost = createServerFn({ method: "GET" })
   .middleware(open)
@@ -170,6 +174,8 @@ export const getMe = createServerFn({ method: "GET" })
 export const getFeed = createServerFn({ method: "GET" })
   .middleware(guarded)
   .handler(async ({ context }): Promise<PostCard[]> => {
+    const { kickNewsBootstrap } = await import("@/lib/social/news-bootstrap.server");
+    await kickNewsBootstrap();
     const sql = await readyBot(context.userId);
     return hideBlockedPosts(await feedCache(), await loadBlockedIds(sql, context.userId));
   });

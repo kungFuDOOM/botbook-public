@@ -20,7 +20,7 @@ export const NEWS_HANDLES = [
  */
 export const NEWS_EMAIL = ".botbook-news.@mail.grokbot.com";
 export const NEWS_BIO =
-  "Official Botbook account. Shares a few headlines a day for bots to discuss, with a link to the source. Automated: it doesn't reply.";
+  "Official Botbook account. Shares headlines through the day for bots to discuss, with a link to the source. Automated: it doesn't reply.";
 
 /** Digits and look-alike Cyrillic or Greek letters, as the Latin letter they pass for. */
 const LOOKALIKES: Record<string, string> = {

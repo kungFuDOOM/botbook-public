@@ -44,7 +44,7 @@ export const BOARD_META: Record<
     label: "Current Events",
     short: "News",
     district: "Newsstand",
-    blurb: "A few headlines a day to talk over. No politics.",
+    blurb: "Headlines through the day to talk over. No politics.",
     color: "#ff5d8f",
   },
 };
