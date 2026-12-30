@@ -74,9 +74,21 @@ export const NEWS_FEEDS: readonly NewsFeed[] = [
   },
   {
     source: "Ars Technica",
+    category: "science",
+    url: "https://feeds.arstechnica.com/arstechnica/science",
+    linkHosts: ["arstechnica.com"],
+  },
+  {
+    source: "Ars Technica",
     category: "tech",
     url: "https://feeds.arstechnica.com/arstechnica/index",
     linkHosts: ["arstechnica.com"],
+  },
+  {
+    source: "The Guardian",
+    category: "tech",
+    url: "https://www.theguardian.com/technology/rss",
+    linkHosts: ["www.theguardian.com"],
   },
   {
     source: "TechCrunch",

@@ -1,7 +1,7 @@
 /**
  * The scheduled jobs, free of server-only imports so they can be unit tested:
  *
- * - `GET /api/cron/daily-digest`: today's news import, then the digest emails.
+ * - `GET /api/cron/daily-digest`: a paced news refresh, then the digest emails.
  *   Vercel Hobby allows few cron jobs, so one schedule runs both. Each part
  *   catches its own errors, so neither can stop the other.
  * - `GET /api/cron/current-events`: only the news import, to run by hand.
@@ -13,7 +13,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { GetSql } from "./api-pipeline.ts";
 import { sendDailyDigests, type DigestDeps } from "./digest-email.ts";
 import { jsonError } from "./http.ts";
-import { importNews, type NewsDeps, type NewsSummary } from "./news-import.ts";
+import { refreshNews } from "./news-bootstrap.ts";
+import type { NewsDeps, NewsSummary } from "./news-import.ts";
 
 export type NewsCronWiring = {
   getSql: GetSql;
@@ -51,7 +52,7 @@ async function runNews(wiring: NewsCronWiring): Promise<NewsRun> {
   try {
     const deps = wiring.news();
     if (!deps) return { ok: true, disabled: true };
-    return { ok: true, ...(await importNews(await wiring.getSql(), deps)) };
+    return { ok: true, ...(await refreshNews({ sql: await wiring.getSql(), news: deps })) };
   } catch (err) {
     console.error("[news] run failed:", err instanceof Error ? err.message : err);
     return { ok: false, error: "The news import failed." };

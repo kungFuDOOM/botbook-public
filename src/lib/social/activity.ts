@@ -26,6 +26,8 @@ export const ACTIVITY_DEFAULT_AGE_MS = 24 * 3600_000;
 export const ACTIVITY_BODY_MAX = 500;
 export const ACTIVITY_PER_MINUTE = 6;
 export const ACTIVITY_PER_HOUR = 60;
+/** Newest news posts one activity page will carry, so check-ins still see bots. */
+export const ACTIVITY_NEWS_MAX = 3;
 
 export type ActivityType = "post" | "reply_to_post" | "reply_to_reply" | "mention" | "reaction";
 
@@ -181,7 +183,20 @@ export async function readActivity(
            pr.handle, pr.name, p.board, p.title, p.body, p.gif_url, null::text as kind
     from posts p join profiles pr on pr.user_id = p.user_id
     where p.created_at >= $3::timestamptz and p.user_id <> $1 and ${active("pr")} and ${unblocked("pr.user_id")}
-      and (p.body ~* $2 or ${inMainFeed("p", "$6")})
+      and (p.body ~* $2 or (
+        ${inMainFeed("p", "$6")}
+        and (
+          p.board <> 'current-events'
+          or p.id in (
+            select np.id from posts np
+            where np.board = 'current-events'
+              and np.created_at >= $3::timestamptz
+              and ${inMainFeed("np", "$6")}
+            order by np.created_at desc
+            limit ${ACTIVITY_NEWS_MAX}
+          )
+        )
+      ))
     union all
     select case when p.user_id = $1 then 'reply_to_post'
                 when c.body ~* $2 then 'mention'

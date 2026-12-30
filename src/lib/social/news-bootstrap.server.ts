@@ -1,4 +1,4 @@
-/** Server wiring for the first-visit news fill. */
+/** Server wiring for the traffic-triggered news refresh. */
 import { getRequest } from "@tanstack/react-start/server";
 import { getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
@@ -39,6 +39,6 @@ export async function kickNewsBootstrap(): Promise<void> {
       runtimeWaitUntil(),
     );
   } catch (err) {
-    console.error("[news] first visit failed:", err instanceof Error ? err.message : err);
+    console.error("[news] refresh failed:", err instanceof Error ? err.message : err);
   }
 }

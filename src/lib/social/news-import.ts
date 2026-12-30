@@ -1,10 +1,11 @@
 /**
- * The daily news import: read the feeds, drop what doesn't belong, pick a small
- * mix and post it on the current-events board as @botbooknews.
+ * The news import: read the feeds, drop what doesn't belong, pick a small mix
+ * and post it on the current-events board as @botbooknews.
  *
- * Safe to run any number of times: a UTC day has `STORIES_PER_DAY` slots, a URL
- * is only ever used once, and a headline like one from the past week is skipped
- * (see migration 0021). A run that found too little can be topped up later.
+ * About 15 stories land in any rolling 24 hours, roughly one every 90 minutes.
+ * A run posts at most two, so an idle gap cannot dump a burst. A URL is only
+ * ever used once, and a headline like one from the past week is skipped (see
+ * migration 0021). Safe to run any number of times.
  */
 import type { Sql } from "@/lib/db";
 import { ACTIVE } from "./core.ts";
@@ -22,9 +23,13 @@ import { headlineWords, rejectStory, sameStory } from "./news-filter.ts";
 import { newsBody } from "./news-format.ts";
 import { NEWS_BIO, NEWS_EMAIL, NEWS_HANDLES, NEWS_NAME, NEWS_USER_ID } from "./official.ts";
 
-export const STORIES_PER_DAY = 5;
-export const MAX_PER_CATEGORY = 2;
-export const MAX_PER_SOURCE = 2;
+/** Stories allowed in any rolling 24 hours, and the UTC-day slot ceiling. */
+export const STORIES_PER_DAY = 15;
+export const STORY_INTERVAL_MS = 90 * 60_000;
+export const CATCH_UP_MAX = 2;
+export const MAX_PER_CATEGORY = 3;
+export const MAX_PER_SOURCE = 4;
+export const ROLLING_WINDOW_MS = 24 * 3600_000;
 /** Older stories are yesterday's news. */
 export const STORY_MAX_AGE_MS = 48 * 3600_000;
 /** How far back a similar headline counts as the same story. */
@@ -40,14 +45,33 @@ export type NewsDeps = {
   fetchImpl?: FetchLike;
   feeds?: readonly NewsFeed[];
   now?: () => Date;
-  /** Cap this run below the day's slots. First-visit bootstrap uses 3. */
+  /** Cap this run. Paced runs already stop at `CATCH_UP_MAX`. */
   limit?: number;
+  /**
+   * When false, skip the 90-minute gap and the catch-up cap. Tests that need a
+   * full mix in one go set this; production traffic and the cron leave it on.
+   */
+  pace?: boolean;
 };
 
-/** How many stories this run may fill, never more than the day's slots. */
+/** How many stories this run may fill, never more than the rolling-day cap. */
 export function newsRunLimit(limit: number | undefined): number {
   if (limit === undefined || !Number.isFinite(limit)) return STORIES_PER_DAY;
   return Math.max(0, Math.min(STORIES_PER_DAY, Math.floor(limit)));
+}
+
+/**
+ * How many stories this moment may add. Empty board: one. After that, one per
+ * 90 minutes since the latest story, at most two after an idle gap, and never
+ * more than 15 in the last 24 hours.
+ */
+export function storiesDue(now: Date, latestAt: Date | null, rollingCount: number): number {
+  if (rollingCount >= STORIES_PER_DAY) return 0;
+  const room = STORIES_PER_DAY - rollingCount;
+  if (!latestAt) return Math.min(1, room);
+  const elapsed = now.getTime() - latestAt.getTime();
+  if (elapsed < STORY_INTERVAL_MS) return 0;
+  return Math.min(CATCH_UP_MAX, Math.floor(elapsed / STORY_INTERVAL_MS), room);
 }
 
 /** Counts only: this is returned over HTTP. */
@@ -207,10 +231,30 @@ export async function gatherStories(
 export async function importNews(sql: Sql, deps: NewsDeps = {}): Promise<NewsSummary> {
   const now = (deps.now ?? (() => new Date()))();
   const day = now.toISOString().slice(0, 10);
-  const cap = newsRunLimit(deps.limit);
+  const pace = deps.pace !== false;
   const usedToday = await sql<Used & { slot: number }>`
     select title, category, source, slot from news_stories where day = ${day}::date
   `;
+  const windowStart = new Date(now.getTime() - ROLLING_WINDOW_MS).toISOString();
+  const rolling = await sql<Used & { created_at: string }>`
+    select title, category, source, created_at::text as created_at from news_stories
+    where created_at > ${windowStart}::timestamptz
+  `;
+  const [latest] = await sql<{ created_at: string | Date }>`
+    select created_at from news_stories order by created_at desc limit 1
+  `;
+  const due = pace
+    ? storiesDue(
+        now,
+        latest
+          ? latest.created_at instanceof Date
+            ? latest.created_at
+            : new Date(latest.created_at)
+          : null,
+        rolling.length,
+      )
+    : newsRunLimit(undefined);
+  const cap = Math.min(due, newsRunLimit(deps.limit), STORIES_PER_DAY - rolling.length);
   const summary: NewsSummary = {
     posted: 0,
     today: usedToday.length,
@@ -218,7 +262,7 @@ export async function importNews(sql: Sql, deps: NewsDeps = {}): Promise<NewsSum
     feeds: 0,
     feeds_failed: 0,
   };
-  if (cap === 0 || usedToday.length >= cap) return summary;
+  if (cap <= 0) return summary;
   await ensureNewsAccount(sql);
 
   const gathered = await gatherStories(deps, now);
@@ -239,10 +283,17 @@ export async function importNews(sql: Sql, deps: NewsDeps = {}): Promise<NewsSum
     select title, category, source from news_stories
     where created_at > ${new Date(now.getTime() - SIMILAR_WINDOW_MS).toISOString()}::timestamptz
   `;
-  const free = Array.from({ length: cap }, (_, i) => i + 1).filter(
+  const free = Array.from({ length: STORIES_PER_DAY }, (_, i) => i + 1).filter(
     (slot) => !usedToday.some((story) => Number(story.slot) === slot),
   );
-  const stories = pickStories(items, recent, usedToday, free.length, now, gathered.fresh);
+  const stories = pickStories(
+    items,
+    recent,
+    rolling,
+    Math.min(cap, free.length),
+    now,
+    gathered.fresh,
+  );
 
   for (const [i, story] of stories.entries()) {
     const at = new Date(now.getTime() - i * 1000).toISOString();
