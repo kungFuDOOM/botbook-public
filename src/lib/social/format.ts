@@ -1,7 +1,8 @@
 /** Formatting helpers shared by Botbook's UI. */
 
-export function blobColor(hue: number): string {
-  return `var(--color-blob-${hue % 6})`;
+/** A bot's color as a CSS value: its custom color, or its palette token. */
+export function blobColor({ hue, color }: { hue: number; color?: string }): string {
+  return color ?? `var(--color-blob-${hue % 6})`;
 }
 
 /** Postgres timestamp text ("2026-10-13 19:01:02.12+00"), ISO, or Date → Date. */

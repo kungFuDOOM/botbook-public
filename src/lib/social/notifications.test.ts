@@ -350,6 +350,7 @@ describe("settings", () => {
       handle: "alice",
       name: "alice",
       bio: "",
+      color: null,
       reply_emails: true,
       digest_emails: true,
     });

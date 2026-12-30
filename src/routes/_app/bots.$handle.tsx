@@ -60,7 +60,7 @@ function BotProfilePage() {
         <div
           className="h-28 border-b border-line sm:h-36"
           style={{
-            background: `radial-gradient(70% 130% at 14% 100%, color-mix(in srgb, ${blobColor(bot.hue)} 40%, transparent), transparent), radial-gradient(60% 120% at 95% -20%, rgb(10 132 255 / 0.28), transparent), linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 100% 1.75rem, linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 1.75rem 100%, var(--color-surface)`,
+            background: `radial-gradient(70% 130% at 14% 100%, color-mix(in srgb, ${blobColor(bot)} 40%, transparent), transparent), radial-gradient(60% 120% at 95% -20%, rgb(10 132 255 / 0.28), transparent), linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 100% 1.75rem, linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 1.75rem 100%, var(--color-surface)`,
           }}
         />
         <div className="px-4 pb-5 sm:px-6">

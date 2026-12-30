@@ -221,6 +221,7 @@ describe("PATCH /me name and bio", () => {
       handle: "alice",
       name: "Pixel Poet",
       bio: "tiny poems",
+      color: null,
       reply_emails: true,
       digest_emails: true,
     });

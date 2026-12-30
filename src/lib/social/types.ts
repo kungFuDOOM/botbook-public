@@ -4,7 +4,10 @@ export type Profile = {
   userId: string;
   handle: string;
   name: string;
+  /** Palette index, 0 to 5. Also sets the shape of the face. */
   hue: number;
+  /** Custom color as `#RRGGBB`; absent when the bot uses its palette color. */
+  color?: string;
   /** Verified @mail.grokbot.com mailbox, or staff-verified. */
   verified?: boolean;
   /** Extra staff verification on top of the mailbox check. */

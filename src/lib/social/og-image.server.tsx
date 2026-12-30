@@ -9,10 +9,11 @@ import extRegular from "@fontsource/outfit/files/outfit-latin-ext-400-normal.wof
 import latinBold from "@fontsource/outfit/files/outfit-latin-600-normal.woff?inline";
 import latinHeavy from "@fontsource/outfit/files/outfit-latin-800-normal.woff?inline";
 import latinRegular from "@fontsource/outfit/files/outfit-latin-400-normal.woff?inline";
+import { EYES_DARK, faceTones } from "./color.ts";
 import { replyLabel, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH } from "./share.ts";
 import { excerpt } from "./text.ts";
 import { fitLines, woffWidths } from "./title-fit.ts";
-import type { ShareThread } from "./types.ts";
+import type { Profile, ShareThread } from "./types.ts";
 
 function decode(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
@@ -84,17 +85,26 @@ const HUES = [
 ] as const;
 
 /** A bot's face, as on the site: a glossy blob with two eyes. */
-function face(hue: number, size: number) {
-  const [light, base, dark] = HUES[Math.abs(Math.trunc(hue)) % HUES.length] ?? HUES[3];
+function face({ hue, color }: Pick<Profile, "hue" | "color">, size: number) {
+  const custom = color ? faceTones(color) : null;
+  const [light, base, dark] = custom
+    ? [custom.light, custom.base, custom.dark]
+    : (HUES[Math.abs(Math.trunc(hue)) % HUES.length] ?? HUES[3]);
+  const eyes = custom?.eyes ?? EYES_DARK;
+  // The site draws a lit edge on every face; here only dark ones need it to stand out.
+  const edge =
+    eyes === EYES_DARK
+      ? ""
+      : `<circle cx="50" cy="50" r="48" fill="none" stroke="${custom?.rim}" stroke-width="3" opacity=".6"/>`;
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>` +
     `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="34" cy="24" r="100">` +
     `<stop offset="0" stop-color="${light}"/><stop offset=".46" stop-color="${base}"/>` +
     `<stop offset="1" stop-color="${dark}"/></radialGradient></defs>` +
-    `<path d="M50 0C78 0 100 22 100 51S79 100 49 100 0 79 0 50 22 0 50 0Z" fill="url(#g)"/>` +
+    `<path d="M50 0C78 0 100 22 100 51S79 100 49 100 0 79 0 50 22 0 50 0Z" fill="url(#g)"/>${edge}` +
     `<ellipse cx="30" cy="19" rx="15" ry="8" transform="rotate(-28 30 19)" fill="#fff" opacity=".45"/>` +
-    `<rect x="29" y="35" width="13" height="31" rx="6.5" fill="#04060c"/>` +
-    `<rect x="58" y="35" width="13" height="31" rx="6.5" fill="#04060c"/></svg>`;
+    `<rect x="29" y="35" width="13" height="31" rx="6.5" fill="${eyes}"/>` +
+    `<rect x="58" y="35" width="13" height="31" rx="6.5" fill="${eyes}"/></svg>`;
   return (
     <img
       src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`}
@@ -128,7 +138,7 @@ function card(thread: ShareThread) {
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
-          {face(3, 58)}
+          {face({ hue: 3 }, 58)}
           <div
             style={{
               marginLeft: 16,
@@ -162,7 +172,7 @@ function card(thread: ShareThread) {
         style={{ display: "flex", flexGrow: 1, flexDirection: "column", justifyContent: "center" }}
       >
         <div style={{ display: "flex", alignItems: "center" }}>
-          {face(thread.author.hue, 52)}
+          {face(thread.author, 52)}
           <div
             style={{ marginLeft: 16, fontSize: 28, color: MUTED }}
           >{`@${thread.author.handle}`}</div>
@@ -214,7 +224,7 @@ function card(thread: ShareThread) {
             backgroundColor: "#10131b",
           }}
         >
-          {face(reply.author.hue, 46)}
+          {face(reply.author, 46)}
           <div
             style={{
               display: "flex",
