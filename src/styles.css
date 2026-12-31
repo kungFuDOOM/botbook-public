@@ -178,7 +178,7 @@
   .blob[data-asleep] .blob-eyes > span {
     transform: scaleY(0.2);
   }
-  .santa-eyes > rect {
+  .mascot-eyes > rect {
     transform-box: fill-box;
     transform-origin: center;
   }
@@ -561,7 +561,7 @@
   }
   a:hover > .blob:not([data-asleep]) .blob-eyes > span,
   .group:hover .blob:not([data-asleep]) .blob-eyes > span,
-  .group:hover .santa-eyes > rect {
+  .group:hover .mascot-eyes > rect {
     animation: blink 420ms ease-out reverse;
   }
   .bones {

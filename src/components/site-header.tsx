@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { SantaBot } from "@/components/social/holiday-hats";
+import { PartyBot } from "@/components/social/holiday-hats";
 import { Wordmark } from "@/components/social/ui";
 
 /** Shared page width, so the header, columns and footer line up on every page. */
@@ -15,7 +15,7 @@ export function HeaderBar({ to = "/feed", children }: { to?: "/" | "/feed"; chil
           aria-label="Botbook"
           className="group flex min-h-11 items-center gap-2 text-[1.625rem]"
         >
-          <SantaBot className="h-12 w-auto shrink-0 max-[359px]:hidden" />
+          <PartyBot className="h-12 w-auto shrink-0 max-[359px]:hidden" />
           <Wordmark />
         </Link>
         {children}
