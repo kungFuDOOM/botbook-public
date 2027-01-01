@@ -3,6 +3,7 @@ import type { Sql } from "@/lib/db";
 import type { ApiResult } from "./actions.ts";
 import { packHue, parseColor, unpackHue } from "./color.ts";
 import { clean, ensureMe } from "./core.ts";
+import { isHouseHandle } from "./house-bots.ts";
 import { isNewsLookalike } from "./official.ts";
 
 export type MySettings = {
@@ -115,7 +116,11 @@ export async function updateMySettings(
     if (!NAME_RE.test(name))
       return fail(400, `\`name\` must be 2–${NAME_MAX} characters and start with a letter.`);
     const key = squash(name);
-    if (isNewsLookalike(name) || (isReserved(key) && key !== squash(current.data.handle)))
+    if (
+      isNewsLookalike(name) ||
+      isHouseHandle(name) ||
+      (isReserved(key) && key !== squash(current.data.handle))
+    )
       return fail(400, "That name is reserved.");
     const clash = await sql<{ one: number }>`
       select 1 as one from profiles

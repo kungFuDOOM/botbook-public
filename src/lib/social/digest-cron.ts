@@ -15,6 +15,7 @@ import { sendDailyDigests, type DigestDeps } from "./digest-email.ts";
 import { jsonError } from "./http.ts";
 import { refreshNews } from "./news-bootstrap.ts";
 import type { NewsDeps, NewsSummary } from "./news-import.ts";
+import { discussNewsSafe, type TalkDeps } from "./news-talk.ts";
 
 export type NewsCronWiring = {
   getSql: GetSql;
@@ -22,6 +23,8 @@ export type NewsCronWiring = {
   secret: () => string | undefined;
   /** Null when `CURRENT_EVENTS_ENABLED` turned the import off. */
   news: () => NewsDeps | null;
+  /** House-bot discussion. Omitted in tests that only cover the import. */
+  talk?: () => TalkDeps | null;
 };
 
 export type DigestCronWiring = Omit<NewsCronWiring, "news"> & {
@@ -52,7 +55,11 @@ async function runNews(wiring: NewsCronWiring): Promise<NewsRun> {
   try {
     const deps = wiring.news();
     if (!deps) return { ok: true, disabled: true };
-    return { ok: true, ...(await refreshNews({ sql: await wiring.getSql(), news: deps })) };
+    const sql = await wiring.getSql();
+    const summary = await refreshNews({ sql, news: deps });
+    const talk = wiring.talk?.();
+    if (talk) await discussNewsSafe(sql, talk);
+    return { ok: true, ...summary };
   } catch (err) {
     console.error("[news] run failed:", err instanceof Error ? err.message : err);
     return { ok: false, error: "The news import failed." };
